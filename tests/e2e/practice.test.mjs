@@ -2,7 +2,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { launch } from './harness.mjs';
 import { C_MAJOR_G1, answer } from './music.mjs';
-import { answersOn, chooseKey, marksOn, mastery, playThrough, startMidi, strike, turn, withPage } from './player.mjs';
+import { answersOn, chooseKey, degrees, drawing, marksOn, mastery, otherWay, playThrough, romans, startMidi, strike, turn, withPage } from './player.mjs';
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -10,14 +10,14 @@ after(() => browser?.close());
 const [C3, E4, G4, C5] = C_MAJOR_G1[0], Eb4 = E4 - 1;
 
 for (const [n, group] of ['第一組', '第二組', '第三組'].entries()) for (const key of ['C 大調', 'c 小調']) {
-  test(`${key}${group}從頭彈到尾，熟練度變成「練過」`, () => withPage(browser, {}, async page => {
+  test(`${key}${group}從頭彈到尾，熟練度是「非常熟練」`, () => withPage(browser, {}, async page => {
     assert.equal(await mastery(page, `${key} ${group}`), '還沒練');
     await page.click('#tabs [data-view=practice]');
     await page.click(`#progs [data-id=g${n + 1}]`);
     await chooseKey(page, key);
     await startMidi(page);
     await playThrough(page, answer(key, group));
-    assert.equal(await mastery(page, `${key} ${group}`), '練過');
+    assert.equal(await mastery(page, `${key} ${group}`), '非常熟練');
   }));
 }
 
@@ -58,8 +58,8 @@ test('漏彈一個音，放開後指出來', () => withPage(browser, {}, async p
   assert.deepEqual(await marksOn(page, [C3, E4, G4, C5]), ['good', 'good', 'miss', 'good']);
 }));
 
-test('背譜時錯 3 次才顯示答案', () => withPage(browser, {}, async page => {
-  await page.click('#presets [data-p=memo]');
+test('提示模式錯 3 次才顯示答案', () => withPage(browser, {}, async page => {
+  await page.click('#presets [data-p=hint]');
   await startMidi(page);
   for (let i = 1; i <= 3; i++) {
     assert.deepEqual(await answersOn(page), []);
@@ -74,7 +74,7 @@ test('背譜時錯 3 次才顯示答案', () => withPage(browser, {}, async page
   await page.until('琴鍵上出現答案', async () => (await answersOn(page)).join() === [C3, E4, G4, C5].join());
 }));
 
-test('跳過任何一個和弦就不算「練過」', () => withPage(browser, {}, async page => {
+test('跳過任何一個和弦就不記等級', () => withPage(browser, {}, async page => {
   await startMidi(page);
   for (const [i, chord] of C_MAJOR_G1.entries()) {
     await turn(page, i);
@@ -84,10 +84,85 @@ test('跳過任何一個和弦就不算「練過」', () => withPage(browser, {}
   assert.equal(await mastery(page), '還沒練');
 }));
 
-test('從中間的和弦開始，不算「練過」', () => withPage(browser, {}, async page => {
+test('從中間的和弦開始，不記等級', () => withPage(browser, {}, async page => {
   await page.see(() => document.querySelectorAll('#score .hit')[7].dispatchEvent(new MouseEvent('click', { bubbles: true })));
   await startMidi(page, 7);
   for (const i of [7, 8]) { await turn(page, i); await strike(page, C_MAJOR_G1[i]); }
   await page.untilMessage(/練完了/);
   assert.equal(await mastery(page), '還沒練');
+}));
+
+test('錯音累加：重彈的也算，等級看最近一次', () => withPage(browser, {}, async page => {
+  const bad = [C3, Eb4, G4, C5], run = async times => {
+    await page.click('#tabs [data-view=practice]');
+    await page.click('#goBtn');
+    for (const [i, chord] of C_MAJOR_G1.entries()) {
+      await turn(page, i);
+      for (let k = 0; i === 0 && k < times; k++) {
+        await page.press(bad);
+        await page.until('標出錯音', async () => (await marksOn(page, [Eb4]))[0] === 'extra');
+        await page.release(bad);
+        await page.press([C3]); await page.release([C3]);  // 再按一下，清掉上一次的標示
+      }
+      await strike(page, chord);
+    }
+    await page.untilMessage(/整組完成/);
+    return page.message();
+  };
+  await page.click('#inputs [data-i=midi]');
+  assert.match(await run(2), /錯 2 顆音：熟練/);
+  assert.equal(await mastery(page), '熟練');
+  assert.match(await run(3), /錯 3 顆音：再加強/);
+  assert.equal(await mastery(page), '再加強');
+  assert.match(await run(0), /沒有錯音：非常熟練/);
+  assert.equal(await mastery(page), '非常熟練');
+  assert.equal(await mastery(page, 'C 大調 第一組', '模擬考'), '還沒練');
+}));
+
+test('提示模式：三大組都只看 C 大調的譜、羅馬數字和音級', () => withPage(browser, {}, async page => {
+  assert.deepEqual(await page.see(() => [...document.querySelectorAll('#presets button')].map(b => b.textContent)), ['學習', '提示']);
+  for (const id of ['g1', 'g2', 'g3']) {
+    await page.click(`#progs [data-id=${id}]`);
+    await chooseKey(page, 'C 大調');
+    await page.click('#presets [data-p=learn]');
+    const c = [await drawing(page), await romans(page), await degrees(page)];
+    assert.ok(c.every(Boolean));
+    await page.click('#presets [data-p=hint]');
+    for (const key of ['C 大調', 'f♯ 小調', 'A♭ 大調']) {
+      await chooseKey(page, key);
+      assert.deepEqual([await drawing(page), await romans(page), await degrees(page)], c, `${id} ${key}`);
+      assert.deepEqual(await answersOn(page), [], '不顯示琴鍵答案');
+    }
+  }
+  await page.click('#presets [data-p=learn]');
+  await chooseKey(page, 'f♯ 小調');
+  assert.match(await romans(page), /^i /, '學習模式仍看本調的譜');
+}));
+
+test('提示模式：往上或往下移八度都算對，中途換方向算錯', () => withPage(browser, {}, async page => {
+  await page.click('#presets [data-p=hint]');
+  await chooseKey(page, 'a 小調');
+  const chords = answer('a 小調', '第一組'), other = otherWay('a 小調', chords);
+  await startMidi(page);
+  await playThrough(page, other);
+  assert.equal(await mastery(page, 'a 小調 第一組'), '非常熟練');
+  await page.click('#tabs [data-view=practice]');
+  await startMidi(page);
+  await strike(page, chords[0]);
+  await turn(page, 1);
+  await page.press(other[1]);
+  await page.untilMessage(/八度不對|低音不對|多了/);
+  await page.release(other[1]);
+  await strike(page, chords[1]);
+  await turn(page, 2);
+}));
+
+test('提示模式也能跟拍子', () => withPage(browser, {}, async page => {
+  await page.click('#presets [data-p=hint]');
+  await chooseKey(page, 'D 大調');
+  await page.click('#pace [data-c=beat]');
+  const chords = otherWay('D 大調', answer('D 大調', '第一組'));
+  await startMidi(page);
+  for (const [i, chord] of chords.entries()) { await turn(page, i); await strike(page, chord); }
+  await page.untilMessage(/整組都跟上了.*非常熟練/);
 }));

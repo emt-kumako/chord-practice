@@ -1,5 +1,5 @@
 // 五線譜（VexFlow）＋上方音級、下方級數。譜隱藏時仍用同樣的位置顯示每個和弦。
-import { accidentals } from './theory.js?v=12';
+import { accidentals } from './theory.js?v=16';
 const W = 1150, H = 376, SVGNS = 'http://www.w3.org/2000/svg';
 const COLORS = { ink: '#1c2733', ok: '#1f8a4c', bad: '#c9352b', late: '#a86b00' };
 
@@ -102,7 +102,7 @@ export function drawScore(host, { chords, key, useSig, show, current, status, gr
   const gap = Math.min(...X.slice(1).map((v, i) => v - X[i])), hw = Math.min(46, gap / 2 - 2), rad = Math.min(34, hw - 3);
   bars.forEach((bar, bi) => {                           // 小題標號
     const c = chords[bar[0]];
-    if (c.start) el(svg, 'text', { x: bi ? staves[bi].x + 6 : X0 + 2, y: 42, class: 'sec' }, c.sec.startsWith('(') ? c.sec : c.sec + '.');
+    if (c.start) el(svg, 'text', { x: bi ? staves[bi].x + 6 : X0 + 2, y: 42, class: 'sec' }, c.sec + '.');
   });
   chords.forEach((c, i) => {
     const cx = X[i], st = status?.[i];

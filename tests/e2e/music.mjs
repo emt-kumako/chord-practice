@@ -7,11 +7,14 @@ const SPEC = {
 };
 const SHIFT = { C: 0, 'C♯': 1, 'D♭': 1, D: 2, 'E♭': 3, E: 4, F: 5, 'F♯': -6, G: -5, 'G♯': -4, 'A♭': -4, A: -3, 'B♭': -2, B: -1 };
 
+export function shiftOf(key) {
+  const tonic = key.split(' ')[0], shift = SHIFT[tonic[0].toUpperCase() + tonic.slice(1)];
+  if (shift === undefined) throw new Error('不認得的調：' + key);
+  return shift;
+}
 // answer('b♭ 小調', '第一組') → 每個和弦的 MIDI 音；小調把 E、A 降半音
 export function answer(key, group) {
-  const minor = key.endsWith('小調'), tonic = key.split(' ')[0];
-  const shift = SHIFT[tonic[0].toUpperCase() + tonic.slice(1)];
-  if (shift === undefined) throw new Error('不認得的調：' + key);
+  const minor = key.endsWith('小調'), shift = shiftOf(key);
   return SPEC[group].map(c => c.split(' ').map(n => 12 * (+n[1] + 1) + OCT[n[0]] + shift - (minor && 'EA'.includes(n[0]) ? 1 : 0)));
 }
 export const C_MAJOR_G1 = answer('C 大調', '第一組');

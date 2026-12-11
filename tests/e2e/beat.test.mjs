@@ -19,24 +19,24 @@ async function startBeat(page, input, bpm) {
   await page.click('#goBtn');
   await page.untilMessage(/預備 1/); await page.untilMessage(/預備 2/);
 }
-test('全部跟上：每個和弦都是「對」，熟練度變成「練過」', () => withPage(browser, {}, async page => {
+test('全部跟上：每個和弦都是「對」，熟練度是「非常熟練」', () => withPage(browser, {}, async page => {
   await startBeat(page, 'midi', 120);
   for (const [i, chord] of C_MAJOR_G1.entries()) { await turn(page, i); await strike(page, chord); }
   await page.untilMessage(/整組都跟上了/);
   assert.deepEqual(await results(page), Array(9).fill('對'));
-  assert.equal(await mastery(page), '練過');
+  assert.equal(await mastery(page), '非常熟練');
 }));
 
-test('一個彈錯、一個沒彈：不會停下來，結果各自標出，不算「練過」', () => withPage(browser, {}, async page => {
+test('一個彈錯、一個沒彈：不會停下來，結果各自標出，錯 5 顆是「再加強」', () => withPage(browser, {}, async page => {
   await startBeat(page, 'midi', 120);
   for (const [i, chord] of C_MAJOR_G1.entries()) {
     await turn(page, i);
     if (i === 1) await strike(page, chord.map((n, k) => (k === 2 ? n + 1 : n)));
     else if (i !== 4) await strike(page, chord);
   }
-  await page.untilMessage(/對 7、錯 1、沒跟上 1/);
+  await page.untilMessage(/對 7、錯 1、沒跟上 1.*錯 5 顆音：再加強/);
   assert.deepEqual(await results(page), ['對', '錯', '對', '對', '沒跟上', '對', '對', '對', '對']);
-  assert.equal(await mastery(page), '還沒練');
+  assert.equal(await mastery(page), '再加強');
 }));
 
 test('比拍點早一點彈也算對；按停止就不再前進', () => withPage(browser, {}, async page => {

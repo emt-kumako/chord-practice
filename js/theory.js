@@ -14,14 +14,14 @@ export const GROUPS = [
     { id: 'g1c', label: 'c', chords: [I_e(3), c('V', ['7'], 'G3', 'F4 B4 D5', 2), I_c(1, 2)] },
   ] },
   { id: 'g2', title: '第二組', sub: 'V7 轉位', progs: [
-    { id: 'g2a', label: '(1)', chords: [I_e(3), c('V', ['6', '5'], 'B2', 'G4 D5 F5', 4), I_e(3, 2)] },
-    { id: 'g2b', label: '(2)', chords: [I_e(3), c('V', ['4', '3'], 'D3', 'G4 B4 F5', 4), c('I', ['6'], 'E3', 'G4 C5 G5', 5, 2)] },
-    { id: 'g2c', label: '(3)', chords: [I_c(1), c('V', ['4', '2'], 'F3', 'D4 G4 B4', 7), c('I', ['6'], 'E3', 'C4 G4 C5', 1, 2)] },
+    { id: 'g2a', label: 'a', chords: [I_e(3), c('V', ['6', '5'], 'B2', 'G4 D5 F5', 4), I_e(3, 2)] },
+    { id: 'g2b', label: 'b', chords: [I_e(3), c('V', ['4', '3'], 'D3', 'G4 B4 F5', 4), c('I', ['6'], 'E3', 'G4 C5 G5', 5, 2)] },
+    { id: 'g2c', label: 'c', chords: [I_c(1), c('V', ['4', '2'], 'F3', 'D4 G4 B4', 7), c('I', ['6'], 'E3', 'C4 G4 C5', 1, 2)] },
   ] },
   { id: 'g3', title: '第三組', sub: '終止四六', progs: [
-    { id: 'g3a', label: '(1)', chords: [c('I', [], 'C3', 'C5 E5 G5', 5), c('IV', [], 'F3', 'A4 C5 F5', 4),
+    { id: 'g3a', label: 'a', chords: [c('I', [], 'C3', 'C5 E5 G5', 5), c('IV', [], 'F3', 'A4 C5 F5', 4),
       c('V', ['8', '6', '4'], 'G3', 'G4 C5 E5', 3), c('', ['–7', '–5', '–3'], 'G2', 'F4 B4 D5', 2), I_c(1, 2)] },
-    { id: 'g3b', label: '(2)', chords: [I_e(3), c('ii', ['6'], 'F3', 'F4 A4 D5', 2),
+    { id: 'g3b', label: 'b', chords: [I_e(3), c('ii', ['6'], 'F3', 'F4 A4 D5', 2),
       c('V', ['6', '4'], 'G3', 'E4 G4 C5', 1), c('', ['–5', '–3'], 'G2', 'D4 G4 B4', 7), I_c(1, 2)] },
   ] },
 ];

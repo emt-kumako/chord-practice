@@ -14,6 +14,7 @@
 | `js/mic.js`、`js/detect.js` | 收音、和弦判定 |
 | `js/midi.js` | MIDI 琴輸入（Safari 不支援 Web MIDI） |
 | `js/beat.js` | 跟拍子的時間表 |
+| `js/grade.js` | 錯音計算、熟練度分級 |
 | `js/app.js` | 畫面、練習、模擬考、熟練度 |
 
 判定標準：麥克風看音名、低音、高音旋律；螢幕琴鍵和 MIDI 要完全相同。

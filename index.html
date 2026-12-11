@@ -11,9 +11,9 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=16">
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" integrity="sha384-hTp5EB4x3B2hpyg2cOUxiLQjsEiWr0zbn6ABKZvaJm4hMThks7+F9ruInnkC3Vse" crossorigin="anonymous"></script>
-<script type="module" src="js/app.js?v=12"></script>
+<script type="module" src="js/app.js?v=16"></script>
 </head>
 <body>
 <header>
@@ -26,7 +26,7 @@
 
 <main id="stage">
   <div class="viewbar" id="viewbar">
-    <div class="seg" id="presets"><button data-p="learn">學習</button><button data-p="hint">提示</button><button data-p="memo">背譜</button></div>
+    <div class="seg" id="presets"><button data-p="learn">學習</button><button data-p="hint">提示</button></div>
     <div class="seg" id="pace"><button data-c="wait">等我彈對</button><button data-c="beat">跟拍子</button></div>
     <div class="chips" id="toggles">
       <button data-t="staff">五線譜</button><button data-t="keys">琴鍵答案</button><button data-t="roman">級數</button><button data-t="deg">音級</button><button data-t="names">音名</button>
@@ -60,5 +60,9 @@
 <main id="panel" hidden></main>
 
 <dialog id="keyDlg"><div class="dlg-h"><b>選一個調</b><button id="keyClose">關閉</button></div><div id="keyList"></div></dialog>
+<dialog id="userDlg" aria-labelledby="userTitle"><div class="dlg-h"><b id="userTitle"></b><button id="userClose">關閉</button></div>
+  <div id="userList" class="row"></div>
+  <form id="userForm"><input id="userName" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="名字" aria-label="名字" required><button id="userOk" class="primary"></button><button id="userRename" type="button">改成這個名字</button></form>
+  <div id="userNote" role="status"></div></dialog>
 </body>
 </html>

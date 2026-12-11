@@ -49,23 +49,29 @@ test('瀏覽器不支援 MIDI：說明原因，維持原本的作答方式', () 
   assert.equal(await chosen(), 'keys');
 }));
 
-test('之前選過 MIDI，換到不支援的瀏覽器時改用真琴', () => withPage(browser, { midi: 'unsupported', seed: { cfg: { input: 'midi' } } }, async page => {
+test('之前選過 MIDI，換到不支援的瀏覽器時改用真琴', () => withPage(browser, { midi: 'unsupported', seed: { user: '測試', cfg: { input: 'midi' } } }, async page => {
   assert.equal(await page.see(() => document.querySelector('#inputs .on').dataset.i), 'mic');
 }));
 
-test('舊版 8 小題的紀錄：同組都練過才換算保留', () => {
-  const seed = { cfg: { prog: 'g1b' }, marks: {
+test('舊紀錄換成新等級：考過＝非常熟練，其他未分級；8 小題的要同組都練過', () => {
+  const seed = { user: '測試', cfg: { prog: 'g1b' }, marks: {
     '0-M-g3a': { e: 'pass' }, '0-M-g3b': { p: 1, e: 'pass' },
     '0-m-g3a': { e: 'pass' }, '0-m-g3b': { e: 'fail' },
     '1-M-g1a': { p: 1 }, '1-M-g1b': { e: 'pass' }, '1-M-g1c': { p: 1 },
     '1-m-g1a': { p: 1 }, '1-m-g1b': { p: 1 },
+    '2-M-g1': { p: 1, e: 'pass' }, '2-m-g1': { e: 'fail' }, '3-M-g1': { p: { n: 0, mic: true } },
   } };
   return withPage(browser, { seed }, async page => {
     assert.equal(await page.see(() => document.querySelectorAll('#score .hit').length), 9);
-    assert.equal(await mastery(page, 'C 大調 第三組'), '考過');
-    assert.equal(await mastery(page, 'c 小調 第三組'), '沒過');
-    assert.equal(await mastery(page, 'G 大調 第一組'), '練過');
-    assert.equal(await mastery(page, 'g 小調 第一組'), '還沒練');
+    const both = async c => [await mastery(page, c, '練習'), await mastery(page, c, '模擬考')];
+    assert.deepEqual(await both('C 大調 第三組'), ['未分級', '非常熟練']);
+    assert.deepEqual(await both('c 小調 第三組'), ['未分級', '未分級']);
+    assert.deepEqual(await both('G 大調 第一組'), ['未分級', '還沒練']);
+    assert.deepEqual(await both('g 小調 第一組'), ['還沒練', '還沒練']);
+    assert.deepEqual(await both('F 大調 第一組'), ['未分級', '非常熟練']);
+    assert.deepEqual(await both('f 小調 第一組'), ['還沒練', '未分級']);
+    assert.deepEqual(await both('D 大調 第一組'), ['非常熟練（真琴）', '還沒練']);
+    assert.equal(await page.see(() => document.querySelectorAll('#panel td i').length && [...document.querySelectorAll('#panel td i')].filter(i => i.textContent === '🎤').length), 1);
   });
 });
 
@@ -99,3 +105,11 @@ test('各種 iPad 寬度：控制列的按鈕不重疊', () => withPage(browser,
     assert.deepEqual(bad, [], `${width}×${height}`);
   }
 }));
+
+test('之前選「背譜」或舊「提示」的人，自動換成新的提示', () => {
+  const seed = { user: '測試', cfg: { show: { staff: false, keys: false, roman: false, deg: false, names: false } } };
+  return withPage(browser, { seed }, async page => {
+    assert.equal(await page.see(() => document.querySelector('#presets .on').textContent), '提示');
+    assert.ok(await page.see(() => document.querySelectorAll('#score .vf-stavenote').length) > 0, '看得到譜');
+  });
+});

@@ -1,7 +1,9 @@
 // 麥克風：偵測到彈下和弦 → 等聲音穩定 → 交給 judge 判定。
-import { getContext, setSession, isPlaying } from './audio.js?v=12';
-import { judge, N } from './detect.js?v=12';
+import { getContext, setSession, isPlaying } from './audio.js?v=16';
+import { judge, N } from './detect.js?v=16';
+import { closest } from './grade.js?v=16';
 
+// expected()：可以接受的幾種彈法，每種是一串音
 export class Mic {
   constructor({ expected, onResult, onLevel, onState }) { Object.assign(this, { expected, onResult, onLevel, onState }); }
   async start() {
@@ -49,7 +51,7 @@ export class Mic {
       } else if (now - this.onset >= this.need) {
         this.onset = 0;
         this.big.getFloatTimeDomainData(this.buf);
-        this.onResult(judge(this.buf, getContext().sampleRate, this.expected()));
+        this.onResult(closest(this.expected().map(e => judge(this.buf, getContext().sampleRate, e))));
       }
     }
   }

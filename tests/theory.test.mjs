@@ -38,5 +38,5 @@ test('每組拍數為 2/4 整數小節', () => SECS.forEach(p => assert.equal(p.
 test('調名顯示', () => { assert.equal(getKey(4, 'm').label, 'b♭ 小調'); assert.equal(getKey(4, 'M').label, 'B♭ 大調'); assert.equal(getKey(8, 'm').label, 'g♯ 小調'); });
 test('三大組各是 6 小節的連續譜', () => {
   assert.deepEqual(PROGS.map(p => p.chords.reduce((s, c) => s + c.d, 0) / 2), [6, 6, 6]);
-  assert.deepEqual(PROGS.map(p => p.chords.filter(c => c.start).map(c => c.sec).join('')), ['abc', '(1)(2)(3)', '(1)(2)']);
+  assert.deepEqual(PROGS.map(p => p.chords.filter(c => c.start).map(c => c.sec).join('')), ['abc', 'abc', 'ab']);
 });

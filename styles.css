@@ -63,18 +63,20 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:760px;flex:none}
 .card h2{margin:0 0 14px;font-size:24px}.card h3{margin:18px 0 8px;font-size:16px;color:var(--mute);font-weight:600}
 .row{display:flex;gap:10px;flex-wrap:wrap}.card .primary{margin-top:22px}
-#examBar{display:flex;align-items:center;gap:16px;padding:10px 16px;font-size:20px;font-weight:600}#examBar button{margin-left:auto;font-size:16px;font-weight:400}
+#examBar{display:flex;align-items:center;gap:16px;padding:10px 16px;font-size:20px;font-weight:600}.ask{padding:2px 16px;border-radius:12px;font-size:26px;background:var(--major);color:var(--indigo)}.ask.minor{background:var(--indigo);color:var(--major)}#examBar button{margin-left:auto;font-size:16px;font-weight:400}
 table{border-collapse:separate;border-spacing:4px;width:100%;max-width:900px;table-layout:fixed}th:first-child{width:120px}
 th{font-size:14px;color:var(--mute);font-weight:600;padding:2px}th.kn{font-size:17px;color:var(--ink);text-align:right;padding-right:8px;white-space:nowrap}
-td{padding:0}td button{display:block;width:100%;min-height:28px;padding:0;border-color:transparent;background:#dde3e9}
-.s-p{background:#f4cf5c!important}.s-pass{background:#58b97d!important}.s-fail{background:#e2776f!important}
-.legend{display:flex;gap:18px;margin:0 0 12px;font-size:15px;color:var(--mute)}.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;background:#dde3e9;vertical-align:-2px;margin-right:6px}
+td{padding:0}td button{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:100%;min-height:28px;padding:0;border:0;background:none;overflow:hidden}td button i{font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center}
+.lv-none{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}.lv-old{background:#c3ccd5}.lv-top{background:#58b97d}.lv-good{background:#f4cf5c}.lv-more{background:#e2776f}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;font-size:15px;color:var(--mute)}.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-2px;margin-right:6px}
 .res{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px 16px;align-items:center}
 .res .m{font-size:20px;letter-spacing:4px}
 dialog{border:0;border-radius:16px;padding:18px;width:min(720px,94vw);color:inherit}dialog::backdrop{background:#1c273380}
 .dlg-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:20px}
 #keyList{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kp{display:flex;gap:4px}.kp button{flex:1;font-size:24px;font-weight:600;padding:0 4px;min-height:64px;color:var(--indigo);background:#fff3d8;border-color:#ffe0a0}.kp button.minor{background:#e8e9f6;border-color:#c9cce8}
 .kp button.on{background:var(--major)!important;border-color:var(--major)!important;color:var(--indigo)}.kp button.minor.on{background:var(--indigo)!important;border-color:var(--indigo)!important;color:var(--major)}
+#userDlg{width:min(460px,94vw)}#userForm{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}#userName{flex:1 1 100%;min-width:0;font:inherit;font-size:20px;min-height:50px;padding:0 14px;border:1px solid var(--line);border-radius:10px;-webkit-user-select:text;user-select:text}#userOk{flex:1}#userNote{margin-top:12px;font-size:14px;color:var(--mute)}
+.who{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;font-size:20px}.who button{font-size:15px}.who b{overflow:hidden;text-overflow:ellipsis}
 /* 直放：上方列只剩一行，省下的高度給調性選擇 */
 @media(max-width:1250px){.side{display:contents}.controls{grid-template-columns:1fr auto 1fr}#playGrp{grid-column:1/-1;grid-row:1;justify-self:start}#goGrp{grid-column:1/-1;grid-row:1;justify-self:end}#altBtn{grid-column:1;grid-row:2;justify-self:end}#keyBtn{grid-column:2;grid-row:2}#parBtn{grid-column:3;grid-row:2;justify-self:start}}
 @media(max-height:820px) and (min-width:701px){header{padding:6px 12px}.viewbar{padding:5px 16px}.controls{padding-bottom:6px}#msg{min-height:32px;padding:3px 16px}#keyBtn{min-height:46px}}
@@ -91,9 +93,9 @@ header{flex-wrap:nowrap;gap:6px;padding:6px 8px}
 #progs,#tabs{flex:1 1 0}#progs{gap:4px}#progs button,#tabs button{flex:1;padding:0;font-size:15px}
 #score{flex:none;height:240px;min-height:0;margin:6px 8px 0;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scroll-margin-top:6px}
 #score svg{flex:none;height:236px;width:722px}
-.in-exam #score{height:180px}
+.in-exam #keyBtn{display:none}
 #msg{font-size:16px;padding:4px 8px}
-#examBar{flex-wrap:wrap;gap:6px;font-size:17px;padding:6px 8px}#examBar span{flex:1 1 100%}
+#examBar{display:grid;grid-template-columns:1fr auto auto;gap:4px 6px;font-size:15px;padding:4px 8px}#examBar .ask{font-size:19px;padding:0 12px;grid-column:1/-1;grid-row:1;justify-self:center}#examBar span{grid-row:2;align-self:center}#examBar button{margin:0;padding:0 8px;font-size:15px}
 .controls{gap:8px;padding:0 8px 8px}
 #keyBtn{min-width:136px;padding:0 10px;font-size:23px}
 #parBtn,#altBtn{padding:0 8px;font-size:14px}
@@ -116,12 +118,14 @@ td button{min-height:44px}th:first-child{width:92px}th.kn{font-size:15px;padding
 #keyList{grid-template-columns:repeat(2,1fr);gap:8px}.kp button{min-height:48px;font-size:20px}dialog{padding:12px;max-height:94dvh;overflow:auto}
 }
 /* 矮的手機直放（例如瀏覽器網址列佔掉一截）：琴鍵和譜各縮一點，停止鍵才不會被蓋住 */
-@media(max-width:700px) and (max-height:640px){.krow{height:72px}#score{height:206px}#score svg{height:202px;width:618px}.in-exam #score{height:120px}#keyBtn{min-height:44px}.controls{gap:6px}}
+@media(max-width:700px) and (max-height:640px){.krow{height:72px}#score{height:206px}#score svg{height:202px;width:618px}#keyBtn{min-height:44px}.controls{gap:6px}}
 /* 手機橫放：琴鍵夠寬，一排就好；練習時控制列貼在琴鍵上方 */
 @media(max-height:500px){
 :root{--kbd:112px}
 #score{height:max(150px,calc(100dvh - var(--sb) - var(--kbd) - 100px))}#score svg{height:calc(100% - 2px);width:auto;margin:0 auto}
-.in-exam #score{height:max(110px,calc(100dvh - var(--sb) - var(--kbd) - 160px))}.in-exam #score svg{height:200px}
+/* 考試：譜優先，作答中收起控制列 */
+.in-exam.running .controls{display:none}#examBar{display:flex}#examBar span{flex:none}#examBar button:first-of-type{margin-left:auto}
+.in-exam.running #score{height:max(150px,calc(100dvh - var(--sb) - var(--kbd) - 92px))}
 #msg{min-height:28px;padding:2px 8px;font-size:15px}
 .controls{display:flex;flex-wrap:wrap;justify-content:flex-start;padding:4px 8px}
 #keyBtn{order:1;min-height:44px;font-size:21px}#parBtn{order:2}#goGrp{order:3}#altBtn{order:4}#playGrp{order:5}

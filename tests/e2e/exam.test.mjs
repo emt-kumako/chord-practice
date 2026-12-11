@@ -2,7 +2,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { launch } from './harness.mjs';
 import { answer } from './music.mjs';
-import { answersOn, marksOn, mastery, strike, turn, withPage } from './player.mjs';
+import { answersOn, chooseKey, degrees, drawing, marksOn, mastery, otherWay, romans, strike, turn, withPage } from './player.mjs';
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -28,7 +28,7 @@ async function play(page, chords, wrongAt = -1) {
   }
 }
 
-test('通過、沒過、放棄、提早結束：成績與熟練度一致', () => withPage(browser, {}, async page => {
+test('成績分三級，熟練度一致；放棄算再加強，提早結束那題不記', () => withPage(browser, {}, async page => {
   await beginExam(page);
   const q1 = await question(page, 1);
   await play(page, q1.chords);
@@ -41,30 +41,82 @@ test('通過、沒過、放棄、提早結束：成績與熟練度一致', () =>
 
   assert.equal(new Set([q1, q2, q3, q4].map(q => q.key)).size, 4, '同一場的調不重複');
   const result = await page.see(() => document.querySelector('#panel').innerText);
-  assert.match(result, /^1 \/ 3 題通過/);
+  assert.match(result, /^3 題：非常熟練 1　熟練 1　再加強 1/);
   assert.ok(!result.includes(q4.key), '沒作答的題不計');
   const rows = result.split('\n');
-  for (const [q, marks] of [[q1, '✓'.repeat(q1.chords.length)], [q2, '✓✗' + '✓'.repeat(q2.chords.length - 2)], [q3, '✗'.repeat(q3.chords.length)]]) {
-    assert.equal(rows[rows.indexOf(q.key) + 1].replace(/[^✓✗]/g, ''), marks, q.key);
+  for (const [q, marks, text] of [[q1, '✓'.repeat(q1.chords.length), '沒有錯音：非常熟練'], [q2, '✓✗' + '✓'.repeat(q2.chords.length - 2), '錯 1 顆音：熟練'], [q3, '✗'.repeat(q3.chords.length), `錯 ${q3.chords.length * 4} 顆音：再加強`]]) {
+    const row = rows[rows.indexOf(q.key) + 1];
+    assert.equal(row.replace(/[^✓✗]/g, ''), marks, q.key);
+    assert.ok(row.includes(text), row);
   }
-  assert.equal(await mastery(page, `${q1.key} ${q1.group}`), '考過');
-  assert.equal(await mastery(page, `${q2.key} ${q2.group}`), '沒過');
-  assert.equal(await mastery(page, `${q3.key} ${q3.group}`), '沒過');
-  assert.equal(await mastery(page, `${q4.key} ${q4.group}`), '還沒練');
+  const exam = q => mastery(page, `${q.key} ${q.group}`, '模擬考');
+  assert.equal(await exam(q1), '非常熟練');
+  assert.equal(await exam(q2), '熟練');
+  assert.equal(await exam(q3), '再加強');
+  assert.equal(await exam(q4), '還沒練');
+  assert.equal(await mastery(page, `${q1.key} ${q1.group}`, '練習'), '還沒練');
 }));
 
-test('考試中看不到提示，也不能換題換調', () => withPage(browser, {}, async page => {
+test('譜固定是 C 大調，只有調名會變', () => withPage(browser, {}, async page => {
+  const score = {};
+  for (const [n, group] of ['第一組', '第二組', '第三組'].entries()) {
+    await page.click(`#progs [data-id=g${n + 1}]`);
+    score[group] = [await drawing(page), await romans(page), await degrees(page)];
+  }
+  await chooseKey(page, 'f♯ 小調');
+  assert.notEqual(await drawing(page), score['第三組'][0], '換調後譜本來會變');
+  await beginExam(page);
+  const keys = [];
+  for (let n = 1; n <= 6; n++) {
+    const { key, group } = await question(page, n);
+    keys.push(key);
+    assert.equal(await page.see(() => document.querySelector('#examBar .ask').textContent), `請彈 ${key}`);
+    assert.deepEqual([await drawing(page), await romans(page), await degrees(page)], score[group], `${key} ${group}`);
+    await page.click('#quitQ');
+  }
+  assert.ok(keys.some(k => k !== 'C 大調'));
+}));
+
+test('整組往另一個方向移八度也算對；中途換方向算錯', () => withPage(browser, {}, async page => {
+  await beginExam(page);
+  const q1 = await question(page, 1);
+  await play(page, otherWay(q1.key, q1.chords));
+  const q2 = await question(page, 2), other = otherWay(q2.key, q2.chords);
+  await play(page, q2.chords.map((c, i) => (i === 2 ? other[i] : c)));
+  await question(page, 3);
+  await page.click('#quitX');
+  const rows = (await page.see(() => document.querySelector('#panel').innerText)).split('\n');
+  assert.ok(rows[rows.indexOf(q1.key) + 1].includes('沒有錯音'), rows.join('/'));
+  assert.ok(rows[rows.indexOf(q2.key) + 1].includes('✓✓✗'), rows.join('/'));
+}));
+
+test('螢幕琴鍵兩個方向都點得到', () => withPage(browser, {}, async page => {
+  await page.click('#tabs [data-view=exam]');
+  await page.click('#xi [data-i=keys]');
+  await page.click('#xgo');
+  for (let n = 1; n <= 6; n++) {
+    const { key, chords } = await question(page, n);
+    const missing = await page.see(ms => ms.filter(m => !document.querySelector(`.k[data-m="${m}"]`)), [...chords, ...otherWay(key, chords)].flat());
+    assert.deepEqual(missing, [], key);
+    if (n === 1) { for (const m of otherWay(key, chords)[0]) await page.click(`.k[data-m="${m}"]`); await turn(page, 1); }
+    await page.click('#quitQ');
+  }
+}));
+
+test('考試中看不到琴鍵答案和對錯，也不能換題換調；五線譜不縮小', () => withPage(browser, {}, async page => {
   await beginExam(page);
   const { key, chords } = await question(page, 1);
   const seen = () => page.see(() => ({
-    notes: document.querySelectorAll('#score .vf-stavenote').length, roman: document.querySelectorAll('#score .rom').length,
-    degree: document.querySelectorAll('#score .deg').length, names: [...document.querySelectorAll('.k')].some(k => k.textContent),
+    names: [...document.querySelectorAll('.k')].some(k => k.textContent),
     keyLocked: document.querySelector('#keyBtn').disabled, groupLocked: [...document.querySelectorAll('#progs button')].every(b => b.disabled),
     switches: ['#viewbar', '#parBtn', '#altBtn', '#playGrp'].filter(s => document.querySelector(s).getClientRects().length),
   }));
-  const hidden = { notes: 0, roman: 0, degree: 0, names: false, keyLocked: true, groupLocked: true, switches: [] };
+  const hidden = { names: false, keyLocked: true, groupLocked: true, switches: [] };
   assert.deepEqual(await seen(), hidden);
   assert.deepEqual(await answersOn(page), []);
+  const size = await page.see(() => ['#score', '#kbd'].map(s => document.querySelector(s).getBoundingClientRect().height));
+  assert.ok(size[0] >= 523, `五線譜區 ${size[0]}`);
+  assert.equal(size[1], 270);
   await page.press(chords[0].map((n, k) => (k === 2 ? n + 1 : n)));
   await page.untilMessage(/已記錄/);                     // 彈錯也不說
   assert.deepEqual(await marksOn(page, chords[0]), ['', '', '', '']);

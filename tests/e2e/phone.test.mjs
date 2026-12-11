@@ -37,6 +37,7 @@ for (const [name, size] of [['直放', PORTRAIT], ['直放（矮）', SHORT], ['
     for (const key of ['C 大調', 'f♯ 小調']) { await chooseKey(page, key); assert.deepEqual(await layoutProblems(page), [], key); }
     await page.click('#keyBtn'); assert.deepEqual(await layoutProblems(page), [], '選調');
     await page.click('#keyClose');
+    await page.click('#presets [data-p=hint]'); assert.deepEqual(await layoutProblems(page), [], '提示');
     await startMidi(page); assert.deepEqual(await layoutProblems(page), [], '練習中');
     await page.click('#tabs [data-view=grid]'); assert.deepEqual(await layoutProblems(page), [], '熟練度');
     await page.click('#tabs [data-view=exam]'); assert.deepEqual(await layoutProblems(page), [], '考試設定');
@@ -45,7 +46,7 @@ for (const [name, size] of [['直放', PORTRAIT], ['直放（矮）', SHORT], ['
     await page.click('#quitQ');
     await page.until('第 2 題', async () => /第 2 /.test(await page.see(() => document.querySelector('#examBar').textContent)));
     await page.click('#quitX');
-    assert.match(await page.see(() => document.querySelector('#panel').innerText), /0 \/ 1 題通過/);
+    assert.match(await page.see(() => document.querySelector('#panel').innerText), /再加強 1/);
     assert.deepEqual(await layoutProblems(page), [], '成績');
   }));
 
@@ -65,7 +66,7 @@ for (const [name, size] of [['直放', PORTRAIT], ['直放（矮）', SHORT], ['
       await tapChord(page, chord);
     }
     await page.untilMessage(/整組完成/);
-    assert.equal(await mastery(page, 'e♭ 小調 第一組'), '練過');
+    assert.equal(await mastery(page, 'e♭ 小調 第一組'), '非常熟練');
   }));
 }
 

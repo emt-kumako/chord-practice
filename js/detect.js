@@ -110,13 +110,13 @@ export function judge(x, rate, expected) {
   const f = features(x, rate, expected);
   const missing = expected.filter(m => f.near(m) < T.missSpec && f.rel(m) < T.missAct);
   const extra = f.notes.filter(n => !n.inChord && n.a > T.extra).map(n => n.m);
-  if (expected.length - missing.length <= 1) return { verdict: 'unclear', extra: [], missing: [] };
+  if (expected.length - missing.length <= 1) return { verdict: 'unclear', extra: [], missing: [], matched: 0 };
   const top = expected[expected.length - 1];
   const misplaced = f.notes.filter(n => n.inChord && !expected.includes(n.m) && n.m < top).sort((a, b) => b.a - a.a)[0];
   const sopLost = f.rel(top) < T.sopAct && misplaced;
   const r = { extra, missing, bassWrong: missing.includes(expected[0]), sopWrong: missing.includes(top) };
   if (sopLost && misplaced.a > T.sopWrong) { r.sopWrong = true; extra.push(misplaced.m); if (!missing.includes(top)) missing.push(top); }
   if (extra.length || missing.length) return { verdict: 'wrong', ...r };
-  if ((sopLost && misplaced.a > T.sopMaybe) || f.notes.some(n => !n.inChord && n.a > T.maybeExtra)) return { verdict: 'unclear', extra: [], missing: [] };
+  if ((sopLost && misplaced.a > T.sopMaybe) || f.notes.some(n => !n.inChord && n.a > T.maybeExtra)) return { verdict: 'unclear', extra: [], missing: [], matched: expected.length };
   return { verdict: 'ok', ...r };
 }
