@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="和弦練習">
+<title>和弦練習</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script defer src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" integrity="sha384-hTp5EB4x3B2hpyg2cOUxiLQjsEiWr0zbn6ABKZvaJm4hMThks7+F9ruInnkC3Vse" crossorigin="anonymous"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="keybox">
+    <button id="keyBtn" class="keyname" aria-haspopup="dialog"></button>
+    <button id="parBtn" title="切換平行調"></button>
+    <button id="altBtn"></button>
+  </div>
+  <nav id="progs" aria-label="題目"></nav>
+  <nav id="tabs" class="seg" aria-label="模式">
+    <button data-view="practice">練習</button><button data-view="exam">模擬考</button><button data-view="grid">熟練度</button>
+  </nav>
+</header>
+
+<main id="stage">
+  <div class="viewbar" id="viewbar">
+    <div class="seg" id="presets"><button data-p="learn">學習</button><button data-p="hint">提示</button><button data-p="memo">背譜</button></div>
+    <div class="chips" id="toggles">
+      <button data-t="staff">五線譜</button><button data-t="keys">琴鍵答案</button><button data-t="roman">級數</button><button data-t="deg">音級</button><button data-t="names">音名</button>
+    </div>
+    <div class="seg" id="sigs"><button data-s="1">調號</button><button data-s="">臨時記號</button></div>
+  </div>
+  <div id="examBar" hidden></div>
+  <div id="score"></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div class="controls">
+    <div class="grp" id="playGrp">
+      <button id="playAll">▶ 整組</button><button id="playSB">S＋B</button><button id="playCmp">大小調對比</button>
+      <label class="bpm">速度 <input id="bpm" type="range" min="40" max="120" step="5"><output id="bpmOut"></output></label>
+    </div>
+    <div class="grp">
+      <div class="seg" id="inputs"><button data-i="mic">🎤 真琴</button><button data-i="keys">👆 琴鍵</button></div>
+      <div id="meter" hidden><i></i></div>
+      <button id="skipBtn" hidden>跳過</button>
+      <button id="goBtn" class="primary">開始練習</button>
+    </div>
+  </div>
+  <div id="kbd" aria-label="鋼琴鍵盤"></div>
+</main>
+<main id="panel" hidden></main>
+
+<dialog id="keyDlg"><div class="dlg-h"><b>選一個調</b><button id="keyClose">關閉</button></div><div id="keyList"></div></dialog>
+</body>
+</html>

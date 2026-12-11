@@ -1,0 +1,116 @@
+// 五線譜（VexFlow）＋上方音級、下方級數。譜隱藏時仍用同樣的位置顯示每個和弦。
+import { accidentals } from './theory.js';
+const W = 960, H = 376, SVGNS = 'http://www.w3.org/2000/svg';
+const COLORS = { ink: '#1c2733', ok: '#1f8a4c', bad: '#c9352b' };
+
+function el(parent, tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+
+export function drawScore(host, { chords, key, useSig, show, current, status, onChord, label }) {
+  host.replaceChildren();
+  const VF = window.Vex?.Flow;
+  if (!VF) { host.textContent = '五線譜元件載入失敗，請檢查網路後重新整理。'; return; }
+  const r = new VF.Renderer(host, VF.Renderer.Backends.SVG);
+  r.resize(W, H);
+  const ctx = r.getContext(), svg = host.querySelector('svg');
+  svg.removeAttribute('width'); svg.removeAttribute('height');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
+  svg.style.cssText = '';
+  const acc = accidentals(chords, key, useSig);
+
+  const bars = [];
+  let beat = 0;
+  chords.forEach((c, i) => { if (beat % 2 === 0) bars.push([]); bars.at(-1).push(i); beat += c.beats; });
+
+  const sig = useSig && key.vexKey ? key.vexKey : null;
+  const TY = 68, BY = 198, X0 = 34, X1 = W - 14;
+  const mk = (x, y, w, clef, first) => {
+    const s = new VF.Stave(x, y, w);
+    if (first) { s.addClef(clef); if (sig) s.addKeySignature(sig); s.addTimeSignature('2/4'); }
+    return s;
+  };
+  const probe = mk(X0, TY, 400, 'treble', true);
+  probe.setContext(ctx); probe.format();
+  const head = probe.getNoteStartX() - X0;
+  const unit = (X1 - X0 - head) / bars.reduce((s, b) => s + b.length + 0.15, 0);
+  let x = X0;
+  const X = [], staves = [];
+  bars.forEach((bar, bi) => {
+    const w = (bar.length + 0.15) * unit + (bi ? 0 : head);
+    const t = mk(x, TY, w, 'treble', !bi), b = mk(x, BY, w, 'bass', !bi);
+    const last = bi === bars.length - 1;
+    for (const s of [t, b]) { s.setContext(ctx); if (last) s.setEndBarType(VF.Barline.type.END); }
+    t.format(); b.format();
+    const nx = Math.max(t.getNoteStartX(), b.getNoteStartX());
+    t.setNoteStartX(nx); b.setNoteStartX(nx);
+    staves.push([t, b]);
+    const voices = [[], [], []];
+    bar.forEach(ci => {
+      const c = chords[ci], dur = c.beats === 2 ? 'h' : 'q';
+      const note = (ns, as, clef, stem) => {
+        const o = { clef, duration: dur, keys: ns.map(n => `${'cdefgab'[n.step]}/${n.oct}`) };
+        if (stem) o.stem_direction = stem; else o.auto_stem = true;
+        const s = new VF.StaveNote(o);
+        as.forEach((a, i) => a && s.addModifier(new VF.Accidental(a), i));
+        const col = COLORS[status?.[ci] === 'ok' ? 'ok' : status?.[ci] === 'bad' ? 'bad' : 'ink'];
+        s.setStyle({ fillStyle: col, strokeStyle: col }); s.setStemStyle({ strokeStyle: col }); s.setLedgerLineStyle({ strokeStyle: '#555', lineWidth: 1.4 });
+        return s;
+      };
+      voices[0].push(note([c.right[2]], [acc[ci][3]], 'treble', 1));
+      voices[1].push(note(c.right.slice(0, 2), acc[ci].slice(1, 3), 'treble', -1));
+      voices[2].push(note([c.bass], [acc[ci][0]], 'bass', 0));
+    });
+    const vs = voices.map((ns, i) => new VF.Voice({ num_beats: 2, beat_value: 4 }).addTickables(ns).setStave(i < 2 ? t : b));
+    voices.forEach((ns, i) => ns.forEach(n => n.setStave(i < 2 ? t : b)));
+    const fm = new VF.Formatter();
+    fm.joinVoices(vs.slice(0, 2)); fm.joinVoices([vs[2]]);
+    fm.format(vs, w - (nx - x) - 30);
+    // 每個和弦固定落在自己那一格，音級與級數才對得齊
+    bar.forEach((ci, k) => {
+      X[ci] = nx + (k + 0.45) * ((x + w - nx) / bar.length);
+      const tc = voices[0][k].getTickContext();
+      tc.setX(tc.getX() + X[ci] - 6 - voices[0][k].getAbsoluteX());
+    });
+    staves.at(-1).vs = vs;
+    x += w;
+  });
+
+  ctx.openGroup('staves');
+  if (show.staff) {
+    staves.forEach(([t, b], i) => {
+      t.draw(); b.draw();
+      const con = ty => new VF.StaveConnector(t, b).setType(ty).setContext(ctx).draw();
+      if (!i) { con(VF.StaveConnector.type.BRACE); con(VF.StaveConnector.type.SINGLE_LEFT); }
+      con(i === staves.length - 1 ? VF.StaveConnector.type.BOLD_DOUBLE_RIGHT : VF.StaveConnector.type.SINGLE_RIGHT);
+      staves[i].vs.forEach((v, k) => v.draw(ctx, k < 2 ? t : b));
+    });
+  }
+  ctx.closeGroup();
+
+  const back = document.createElementNS(SVGNS, 'g');
+  svg.insertBefore(back, svg.firstChild);
+  chords.forEach((c, i) => {
+    const cx = X[i], st = status?.[i];
+    if (i === current) el(back, 'rect', { x: cx - 46, y: 8, width: 92, height: H - 16, rx: 12, class: 'cur' });
+    if (!show.staff) {
+      el(svg, 'circle', { cx, cy: 190, r: 34, class: `dot ${st || ''}` });
+      el(svg, 'text', { x: cx, y: 199, class: 'dot-n' }, st === 'ok' ? '✓' : st === 'bad' ? '✗' : i + 1);
+    }
+    if (show.deg) { el(svg, 'text', { x: cx, y: 42, class: 'deg' }, c.deg); el(svg, 'path', { d: `M${cx - 6} 18l6-7 6 7`, class: 'hat' }); }
+    if (show.roman) {
+      const hasNum = !!c.num, y = 357;
+      const t = el(svg, 'text', { x: cx - (c.fig.length && hasNum ? 8 : 0), y, class: 'rom' }, c.num);
+      const w = hasNum ? t.getComputedTextLength() : 0;
+      const fx = hasNum ? cx - 8 + w / 2 + 3 : cx - 8, n = c.fig.length;
+      c.fig.forEach((f, k) => el(svg, 'text', { x: fx, y: n === 1 ? (f === '7' ? y - 10 : f === '6' ? y - 8 : y) : y - 2 - (n - 1 - k) * 17 + (n === 2 ? 2 : 10), class: 'fig' }, f));
+    }
+    const hit = el(svg, 'rect', { x: cx - 46, y: 0, width: 92, height: H, class: 'hit' });
+    hit.addEventListener('click', () => onChord(i));
+  });
+}

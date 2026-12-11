@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>判定測試</title><body>判定測試：結果見 window.T
+<script type="module">
+import * as A from '../js/audio.js'; import * as D from '../js/detect.js'; import * as Th from '../js/theory.js';
+async function render(midis,{noise=0.0008,hp=0,gains=null,t=0.25,roll=0}={}){
+  const o=new OfflineAudioContext(1,48000*1.2,48000);let dest=o.destination;
+  if(hp){const f=o.createBiquadFilter();f.type='highpass';f.frequency.value=hp;f.connect(dest);dest=f}
+  midis.forEach((m,i)=>A.renderNote(o,dest,m,0.02+roll*i,1.1,(gains?gains[i]:0.6)*0.4));
+  const d=(await o.startRendering()).getChannelData(0), s=Math.floor(48000*t);
+  const x=new Float32Array(D.N);for(let i=0;i<D.N;i++)x[i]=(d[s+i]||0)+(Math.random()-.5)*2*noise;return x}
+await A.load();window.T={A,D,Th,render,ready:A.sampleCount()};document.body.append(' ready '+A.sampleCount());
+</script>
