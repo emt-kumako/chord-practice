@@ -15,6 +15,7 @@
 | `js/midi.js` | MIDI 琴輸入（Safari 不支援 Web MIDI） |
 | `js/beat.js` | 跟拍子的時間表 |
 | `js/grade.js` | 錯音計算、熟練度分級 |
+| `calibrate.html`、`js/calibrate*.js` | 真琴校正頁：量測麥克風判定真琴的準確度 |
 | `js/app.js` | 畫面、練習、模擬考、熟練度 |
 
 判定標準：麥克風看音名、低音、高音旋律；螢幕琴鍵和 MIDI 要完全相同。
@@ -23,4 +24,4 @@
 
 使用 [VexFlow](https://www.vexflow.com/)（MIT）與 Salamander Grand Piano 取樣（Alexander Holm，CC BY 3.0）。
 
-更新上線時，把 `index.html` 和 `js/*.js` 裡所有的 `?v=` 一起加 1，否則瀏覽器可能混用新舊檔案。
+更新上線時，把 `index.html`、`calibrate.html` 和 `js/*.js` 裡所有的 `?v=` 一起加 1，否則瀏覽器可能混用新舊檔案。

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>真琴校正</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="stylesheet" href="styles.css?v=17">
+<script type="module" src="js/calibrate.js?v=17"></script>
+</head>
+<body class="cal">
+<main id="intro" hidden><div class="card">
+  <h2>真琴校正</h2>
+  <p>測試麥克風聽你的琴準不準。畫面會亮起要彈的鍵，<b>有些是故意彈錯的和弦，請照亮起的鍵彈</b>，不用管對不對。</p>
+  <p>一共 <span id="total"></span> 題，大約 5 分鐘，可以隨時結束。請在安靜的房間，把裝置放在譜架上。</p>
+  <p>聲音只在這台裝置上分析，不錄音、不上傳。</p>
+  <div id="error" role="alert"></div>
+  <button id="go" class="primary">開始</button>
+</div></main>
+<main id="run" hidden>
+  <div class="ask-box"><div><span id="count"></span>　<b id="kind"></b></div><div id="notes"></div><div id="msg" role="status" aria-live="polite"></div><div id="meter"><i></i></div></div>
+  <div class="cal-btns"><button id="back">上一題</button><button id="again">重彈這題</button><button id="skip">跳過</button><button id="end">結束看結果</button></div>
+  <div id="kbd" aria-hidden="true"></div>
+</main>
+<main id="done" hidden><div class="card">
+  <h2>校正結果</h2>
+  <p id="sum"></p>
+  <table id="table"></table>
+  <p>請按「複製結果」，把文字貼給我。</p>
+  <textarea id="text" readonly rows="6" aria-label="結果文字"></textarea>
+  <div class="row"><button id="copy" class="primary">複製結果</button><button id="restart">再測一次</button></div>
+  <div id="copied" role="status"></div>
+</div></main>
+</body>
+</html>

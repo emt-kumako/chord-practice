@@ -133,3 +133,11 @@ td button{min-height:44px}th:first-child{width:92px}th.kn{font-size:15px;padding
 #kbd{height:var(--kbd);padding-top:6px}.k{top:6px;padding-bottom:6px}
 #keyList{grid-template-columns:repeat(4,1fr)}.kp button{min-height:44px}
 }
+
+/* ---------- 真琴校正頁 ---------- */
+.cal main{overflow:auto;-webkit-overflow-scrolling:touch}.cal #intro,.cal #done{padding:20px 12px;align-items:center}
+.cal p{margin:0 0 10px}.cal #error{color:var(--bad);min-height:1.4em}.cal table{max-width:none;margin:8px 0 14px;table-layout:auto}.cal th:first-child{width:auto}.cal th,.cal td{text-align:left;padding:4px 6px;font-size:15px}
+.cal textarea{width:100%;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;-webkit-user-select:text;user-select:text}
+.ask-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;font-size:20px;text-align:center}.ask-box #notes{font-size:34px;font-weight:700}.ask-box #msg{min-height:34px}
+.cal-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0 12px 12px}
+@media(max-width:700px){.ask-box #notes{font-size:24px}.cal #kbd{position:relative;height:150px}.cal .card table{font-size:13px}.cal th,.cal td{padding:3px;font-size:12px}.cal .k{font-size:9px}}

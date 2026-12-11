@@ -1,10 +1,10 @@
-import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=16';
-import * as audio from './audio.js?v=16';
-import { Mic } from './mic.js?v=16';
-import { drawScore } from './score.js?v=16';
-import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=16';
-import { timeline } from './beat.js?v=16';
-import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=16';
+import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=17';
+import * as audio from './audio.js?v=17';
+import { Mic } from './mic.js?v=17';
+import { drawScore } from './score.js?v=17';
+import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=17';
+import { timeline } from './beat.js?v=17';
+import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=17';
 
 const $ = id => document.getElementById(id);
 const PRESETS = {

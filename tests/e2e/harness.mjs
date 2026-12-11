@@ -76,7 +76,7 @@ export async function launch() {
   const send = (method, params = {}, sessionId) => new Promise((ok, no) => { waiting.set(++id, { ok, no }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
 
   // 每一頁都是全新的瀏覽環境，紀錄是空的
-  async function open({ width = 1366, height = 1024, midi = 'connected', seed = { user: '測試' }, mobile = false } = {}) {
+  async function open({ width = 1366, height = 1024, midi = 'connected', seed = { user: '測試' }, mobile = false, path = '', ready = '#score .hit' } = {}) {
     const { browserContextId } = await send('Target.createBrowserContext');
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -85,7 +85,7 @@ export async function launch() {
     await cdp('Page.enable'); await cdp('Runtime.enable');
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${setup})(${JSON.stringify(midi)}, ${JSON.stringify(seed && JSON.stringify(seed))})` });
-    await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
+    await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${path}` });
 
     const see = async (fn, ...args) => {
       const r = await cdp('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true });
@@ -128,7 +128,7 @@ export async function launch() {
       unplug: () => see(() => window.__plug(false)),
       async close() { listeners.delete(sessionId); await send('Target.disposeBrowserContext', { browserContextId }); },
     };
-    await until('網站載入完成', () => see(() => document.querySelectorAll('#score .hit').length > 0), 20000);
+    await until('網站載入完成', () => see(s => document.querySelectorAll(s).length > 0, ready), 20000);
     return page;
   }
   return { open, close };
