@@ -83,6 +83,7 @@ export async function launch() {
     const cdp = (m, p) => send(m, p, sessionId), errors = [];
     listeners.set(sessionId, m => { if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); });
     await cdp('Page.enable'); await cdp('Runtime.enable');
+    await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });   // 頁面一律當成在前景，否則偶爾會被暫停
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${setup})(${JSON.stringify(midi)}, ${JSON.stringify(seed && JSON.stringify(seed))})` });
     await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${path}` });

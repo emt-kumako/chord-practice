@@ -1,8 +1,8 @@
 // 真琴校正頁：照指示在真琴上彈，統計麥克風判得準不準。聲音只在這台裝置上分析，不錄音、不上傳。
-import { getContext, unlock } from './audio.js?v=17';
-import { Mic } from './mic.js?v=17';
-import { features } from './detect.js?v=17';
-import { buildSet, rows, report, HEAD } from './calibrate-set.js?v=17';
+import { getContext, unlock } from './audio.js?v=18';
+import { Mic } from './mic.js?v=18';
+import { features } from './detect.js?v=18';
+import { buildSet, rows, report, HEAD } from './calibrate-set.js?v=18';
 
 const $ = id => document.getElementById(id);
 const VERDICT = { ok: '麥克風判「對」', wrong: '麥克風判「錯」', unclear: '麥克風「沒聽清楚」' };
@@ -42,15 +42,17 @@ function ask() {
     d.classList.toggle('ansL', i === 0); d.classList.toggle('ansR', i > 0);
   }
   $('back').disabled = at === 0;
-  msg('照著亮起的鍵彈，按住約 1 秒');
+  msg('照著亮起的鍵，先找好位置，再兩手同時彈，按住約 1 秒');
 }
 const round = v => Math.round(v * 1000) / 1000;
+// 各音高的強度，每格一個字（0–z），調整判定時可以重算；還原不出琴聲
+const pack = spec => { const max = Math.max(...spec) || 1; return Array.from(spec, v => Math.round((v / max) * 35).toString(36)).join(''); };
 // 判定用到的數值，調整門檻時要看
 function measure(buf, rate, expected) {
   const f = features(buf, rate, expected), top = expected.at(-1);
   const strongest = list => list.sort((a, b) => b.a - a.a).slice(0, 3).map(n => [n.m, round(n.a)]);
   return {
-    near: expected.map(m => round(f.near(m))), rel: expected.map(m => round(f.rel(m))), fit: round(f.fit),
+    spec: pack(f.spec), near: expected.map(m => round(f.near(m))), rel: expected.map(m => round(f.rel(m))), fit: round(f.fit),
     out: strongest(f.notes.filter(n => !n.inChord)), moved: strongest(f.notes.filter(n => n.inChord && !expected.includes(n.m) && n.m < top)),
   };
 }
@@ -72,7 +74,7 @@ async function start() {
     expected: () => [set[at].expected],
     onResult: (r, buf) => mic === me && heard(r, buf),
     onLevel: v => { $('meter').firstElementChild.style.transform = `scaleX(${v})`; },
-    onState: s => { if (locked) return; if (s === 'hearing') msg('聽到了，請按住…'); if (s === 'short') msg('聲音太短，請按住約 1 秒再放開', 'warn'); },
+    onState: s => { if (locked) return; if (s === 'hearing') msg('聽到了，請按住…'); if (s === 'waiting') msg('只聽到左手，右手也請一起按…'); if (s === 'short') msg('聲音太短，請按住約 1 秒再放開', 'warn'); },
   });
   try { await me.start(); } catch (e) {
     if (mic !== me) return;

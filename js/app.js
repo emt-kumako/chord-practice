@@ -1,10 +1,10 @@
-import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=17';
-import * as audio from './audio.js?v=17';
-import { Mic } from './mic.js?v=17';
-import { drawScore } from './score.js?v=17';
-import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=17';
-import { timeline } from './beat.js?v=17';
-import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=17';
+import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=18';
+import * as audio from './audio.js?v=18';
+import { Mic } from './mic.js?v=18';
+import { drawScore } from './score.js?v=18';
+import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=18';
+import { timeline } from './beat.js?v=18';
+import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=18';
 
 const $ = id => document.getElementById(id);
 const PRESETS = {
@@ -242,7 +242,7 @@ async function start() {
       expected: () => targets(cur),
       onResult: r => mic === me && !locked && handle(r),
       onLevel: v => { $('meter').firstElementChild.style.transform = `scaleX(${v})`; },
-      onState: s => { if (locked) return; if (s === 'hearing') msg('聽到了，請按住…'); if (s === 'short') msg('聲音太短，請按住約 1 秒再放開', 'warn'); },
+      onState: s => { if (locked) return; if (s === 'hearing') msg('聽到了，請按住…'); if (s === 'waiting' && !inExam()) msg('只聽到左手，右手也請一起按…'); if (s === 'short') msg('聲音太短，請按住約 1 秒再放開', 'warn'); },
     });
     mic = me;
     render();

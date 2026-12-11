@@ -15,13 +15,13 @@ const fakeMic = page => page.see(() => {
     const src = document.querySelector('script[type=module]').src, A = await import(src.replace('calibrate.js', 'audio.js'));
     await A.load();
     const c = new AudioContext(), out = c.createMediaStreamDestination();
-    window.__play = notes => notes.forEach(m => A.renderNote(c, out, m, c.currentTime + 0.02, 1.3, 0.25));
+    window.__play = (notes, gap = 0) => notes.forEach((m, i) => A.renderNote(c, out, m, c.currentTime + 0.02 + (i ? gap : 0), gap ? 3 - (i ? gap : 0) : 1.3, 0.25));
     return out.stream;
   };
 });
 const text = (page, s) => page.see(q => document.querySelector(q).textContent, s);
 const lit = page => page.see(() => [...document.querySelectorAll('#kbd .ansL, #kbd .ansR')].map(k => +k.dataset.m).sort((a, b) => a - b));
-const question = (page, n) => page.until(`第 ${n} 題`, async () => (await text(page, '#count')).startsWith(`第 ${n} /`) && /照著亮起/.test(await page.message()), 15000);
+const question = (page, n) => page.until(`第 ${n} 題`, async () => (await text(page, '#count')).startsWith(`第 ${n} /`) && /照著亮起的鍵/.test(await page.message()), 15000);
 async function begin(page) { await page.click('#go'); await question(page, 1); await sleep(400); }
 async function answer(page) {
   const notes = await lit(page);
@@ -74,6 +74,23 @@ test('可以回上一題重彈，不會重複計算', () => withPage(browser, PA
   await question(page, 2);
   await page.click('#end');
   assert.equal((await table(page))[0][2], '1');
+}));
+
+test('右手晚一點才彈，會等到右手再判定', () => withPage(browser, PAGE, async page => {
+  await fakeMic(page);
+  await begin(page);
+  await page.see(() => window.__play([48, 64, 67, 72], 1.2));
+  await page.untilMessage(/只聽到左手/, 4000);
+  await page.untilMessage(/判「對」/, 5000);
+}));
+
+test('右手一直沒彈，等一下就判定，不會卡住', () => withPage(browser, PAGE, async page => {
+  await fakeMic(page);
+  await begin(page);
+  await page.see(() => window.__play([48]));
+  await page.untilMessage(/只聽到左手/, 4000);
+  await page.untilMessage(/判「錯」|沒聽清楚/, 5000);
+  await question(page, 2);
 }));
 
 test('全部跳過就沒有結果；沒有麥克風權限時說明', () => withPage(browser, PAGE, async page => {
