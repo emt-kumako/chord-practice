@@ -12,11 +12,12 @@
 | `js/score.js` | 五線譜 |
 | `js/audio.js` | 鋼琴聲 |
 | `js/mic.js`、`js/detect.js` | 收音、和弦判定 |
+| `js/midi.js` | MIDI 琴輸入（Safari 不支援 Web MIDI） |
 | `js/app.js` | 畫面、練習、模擬考、熟練度 |
 
-判定標準：麥克風看音名、低音、高音旋律；螢幕琴鍵要完全相同。
+判定標準：麥克風看音名、低音、高音旋律；螢幕琴鍵和 MIDI 要完全相同。
 
-最後階段再做：Yamaha MIDI、跟拍子模式、其他裝置的版面。
+最後階段再做：跟拍子模式、其他裝置的版面。
 
 使用 [VexFlow](https://www.vexflow.com/)（MIT）與 Salamander Grand Piano 取樣（Alexander Holm，CC BY 3.0）。
 
