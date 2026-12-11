@@ -1,10 +1,10 @@
-import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=20';
-import * as audio from './audio.js?v=20';
-import { Mic } from './mic.js?v=20';
-import { drawScore } from './score.js?v=20';
-import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=20';
-import { timeline } from './beat.js?v=20';
-import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=20';
+import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=21';
+import * as audio from './audio.js?v=21';
+import { Mic } from './mic.js?v=21';
+import { drawScore } from './score.js?v=21';
+import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=21';
+import { timeline } from './beat.js?v=21';
+import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=21';
 
 const $ = id => document.getElementById(id);
 const PRESETS = {
@@ -31,14 +31,13 @@ function migrate(old) {
   }
   return out;
 }
-if (!PROGS.some(p => p.id === cfg.prog)) cfg.prog = cfg.prog.slice(0, 2);
+Object.assign(cfg, { pair: 0, mode: 'M', prog: 'g1' });             // 打開時一律先顯示第一組、C 大調
 // marks 是現在這個人的紀錄，others 是這台裝置上其他人的：名字 → 紀錄
 let user = saved.user || '';
 const others = new Map(saved.others || []);
 // 舊版的「提示」「背譜」都不顯示譜和琴鍵，合併成現在的「提示」
 if (cfg.show.inC === undefined) Object.assign(cfg.show, cfg.show.staff || cfg.show.keys ? { inC: false } : PRESETS.hint);
-// 考試會暫時換調，存的是考試前選的
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ cfg: inExam() ? { ...cfg, ...exam.back } : cfg, marks, user, others: [...others] })); } catch { /* 私密瀏覽 */ } };
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ cfg, marks, user, others: [...others] })); } catch { /* 私密瀏覽 */ } };
 
 // 執行中的狀態
 let view = 'practice', running = false, cur = 0, status = [], wrongs = 0, missed = 0, reveal = false, locked = false, dir = null;

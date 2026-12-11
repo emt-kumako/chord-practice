@@ -145,14 +145,12 @@ for (const at of ['中間', '最後']) test(`剛記錄${at}的和弦就暫停，
   assert.equal(marks, q.chords.map((_, i) => (at === '中間' && i === 2 ? '✗' : '✓')).join(''));
 }));
 
-test('考完一題就存檔，中途重新載入不會不見，也不改原本選的調', () => withPage(browser, { seed: { user: '測試', cfg: { pair: 3, mode: 'm' } } }, async page => {
-  const before = await page.see(() => document.querySelector('#keyBtn').textContent);
+test('考完一題就存檔，中途重新載入不會不見', () => withPage(browser, {}, async page => {
   await beginExam(page);
   const q = await question(page, 1);
   await play(page, q.chords);
   await question(page, 2);
   await page.reload();
-  assert.equal(await page.see(() => document.querySelector('#keyBtn').textContent), before);
   assert.equal(await mastery(page, `${q.key} ${q.group}`, '模擬考'), '非常熟練');
 }));
 

@@ -1,8 +1,8 @@
 // 真琴校正頁：照指示在真琴上彈，統計麥克風判得準不準。聲音只在這台裝置上分析，不錄音、不上傳。
-import { getContext, unlock } from './audio.js?v=20';
-import { Mic } from './mic.js?v=20';
-import { features } from './detect.js?v=20';
-import { buildSet, rows, report, HEAD } from './calibrate-set.js?v=20';
+import { getContext, unlock } from './audio.js?v=21';
+import { Mic } from './mic.js?v=21';
+import { features } from './detect.js?v=21';
+import { buildSet, rows, report, HEAD } from './calibrate-set.js?v=21';
 
 const $ = id => document.getElementById(id);
 const VERDICT = { ok: '麥克風判「對」', wrong: '麥克風判「錯」', unclear: '麥克風「沒聽清楚」' };

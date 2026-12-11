@@ -53,6 +53,18 @@ test('之前選過 MIDI，換到不支援的瀏覽器時改用真琴', () => wit
   assert.equal(await page.see(() => document.querySelector('#inputs .on').dataset.i), 'mic');
 }));
 
+test('打開網頁一律先顯示第一組、C 大調，其他設定照舊', () => withPage(browser, { seed: { user: '測試', cfg: { pair: 3, mode: 'm', prog: 'g3', bpm: 90 } } }, async page => {
+  const now = () => page.see(() => [document.querySelector('#keyBtn').textContent.trim(), document.querySelector('#progs .on').dataset.id, document.querySelectorAll('#score .hit').length]);
+  const first = await now();
+  assert.match(first[0], /^C\s*大調/);
+  assert.deepEqual(first.slice(1), ['g1', 9]);
+  assert.equal(await page.see(() => /90/.test(document.querySelector('.bpm').textContent + document.querySelector('#bpm').value)), true);
+  await page.click('#progs [data-id=g2]');
+  assert.equal((await now())[1], 'g2');
+  await page.reload();
+  assert.deepEqual(await now(), first);
+}));
+
 test('舊紀錄換成新等級：考過＝非常熟練，其他未分級；8 小題的要同組都練過', () => {
   const seed = { user: '測試', cfg: { prog: 'g1b' }, marks: {
     '0-M-g3a': { e: 'pass' }, '0-M-g3b': { p: 1, e: 'pass' },
