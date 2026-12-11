@@ -13,9 +13,7 @@ button.primary.stop{background:var(--ink);border-color:var(--ink)}
 header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .keybox{display:flex;gap:8px;align-items:center}
 .keyname{font-size:24px;font-weight:700;min-width:140px;border-color:var(--blue);color:var(--blue)}
-#progs{display:flex;gap:14px}
-.pg{display:flex;align-items:center;gap:4px}.pg span{font-size:13px;color:var(--mute);margin-right:2px}
-.pg button{min-width:44px;padding:0 8px}
+#progs{display:flex;gap:8px}
 .on{background:var(--blue)!important;color:#fff;border-color:var(--blue)!important}
 .seg{display:flex;background:#e2e8ee;border-radius:12px;padding:2px}
 .seg button{border:0;background:none;border-radius:10px}
@@ -31,6 +29,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #score .deg{font-size:24px}.hat{fill:none;stroke:var(--ink);stroke-width:1.8}
 #score .rom{font-size:30px}#score .fig{font-size:17px;text-anchor:start}
 .dot{fill:#f4f7fa;stroke:#b8c4d0;stroke-width:2}.dot.ok{fill:#dff3e6;stroke:var(--ok)}.dot.bad{fill:#fbe3e1;stroke:var(--bad)}.dot.done{fill:var(--blue2);stroke:var(--blue)}
+#score .sec{font-size:22px;text-anchor:start;fill:var(--blue)}
 #score .dot-n{font:600 26px -apple-system,sans-serif;fill:var(--mute)}
 #msg{min-height:40px;padding:7px 16px;text-align:center;font-size:18px;font-weight:600}
 #msg.ok{color:var(--ok)}#msg.bad{color:var(--bad)}#msg.warn{color:#9a6200}
@@ -41,13 +40,15 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .k{position:absolute;top:8px;touch-action:none;border-radius:0 0 7px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding-bottom:10px;font-size:14px;cursor:pointer}
 .k.w{bottom:0;background:#fff;border:1px solid #aab4be;border-top:0;color:var(--mute)}
 .k.b{height:60%;background:#1a222b;color:#fff;z-index:2;font-size:11px}
-.k::after{content:"";width:24px;height:24px;border-radius:50%;flex:none}.k.b::after{width:18px;height:18px}
-.k.ansL::after{background:var(--blue)}.k.ansR::after{background:var(--amber)}
-.k.lit{background:#bcd8fa}.k.b.lit{background:#4d86cf}
-.k.sel{background:#cfe2fb}.k.b.sel{background:#3f74ba}
-.k.good{background:#8ed6a8}.k.b.good{background:var(--ok)}
-.k.extra{background:#f2a59f}.k.b.extra{background:var(--bad)}
-.k.miss{box-shadow:inset 0 0 0 4px var(--bad)}.k.b.miss{box-shadow:inset 0 0 0 4px #ff9a92}
+/* 馬卡龍色：整顆琴鍵上色。藍=左手、杏黃=右手、紫=按下、薄荷綠=彈對、莓粉=多彈 */
+.k.ansL{background:#b4d4f5}.k.b.ansL{background:#9cc4ef}
+.k.ansR{background:#ffe3ad}.k.b.ansR{background:#fbd48c}
+.k.lit,.k.sel{background:#dccaf3}.k.b.lit,.k.b.sel{background:#cbb2ec}
+.k.good{background:#b5e8cd}.k.b.good{background:#98dcb8}
+.k.extra{background:#f9b4bf}.k.b.extra{background:#f498a7}
+.k.b:is(.ansL,.ansR,.lit,.sel,.good,.extra){color:var(--ink);border:2px solid #222c36;border-top:0}
+.k.w:is(.ansL,.ansR,.lit,.sel,.good,.extra){color:var(--ink)}
+.k.miss{background:#fff;box-shadow:inset 0 0 0 5px #e8798a}.k.b.miss{color:#fff!important;background:#1a222b;box-shadow:inset 0 0 0 4px #f498a7}
 #panel{overflow:auto;padding:20px 16px calc(24px + var(--sb));-webkit-overflow-scrolling:touch;align-items:center}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:760px;flex:none}
 .card h2{margin:0 0 14px;font-size:24px}.card h3{margin:18px 0 8px;font-size:16px;color:var(--mute);font-weight:600}

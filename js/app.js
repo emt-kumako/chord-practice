@@ -12,8 +12,25 @@ const PRESETS = {
 const STORE = 'chord-practice-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* 無法讀取就用預設 */ }
-const cfg = Object.assign({ pair: 0, mode: 'M', prog: 'g1a', show: { ...PRESETS.learn, names: false }, useSig: true, alt: {}, bpm: 60, input: 'mic', examN: 6, examG: ['g1', 'g2', 'g3'] }, saved.cfg);
-const marks = saved.marks || {};                        // 熟練度：'pair-mode-prog' → {p, e}
+const cfg = Object.assign({ pair: 0, mode: 'M', prog: 'g1', show: { ...PRESETS.learn, names: false }, useSig: true, alt: {}, bpm: 60, input: 'mic', examN: 6, examG: ['g1', 'g2', 'g3'] }, saved.cfg);
+const marks = migrate(saved.marks || {});                        // 熟練度：'pair-mode-prog' → {p, e}
+// 舊版按 8 小題記錄，換成按 3 大組
+function migrate(old) {
+  const out = {}, seen = new Set();
+  for (const k in old) {
+    const [p, m, g] = k.split('-');
+    if (PROGS.some(x => x.id === g)) { out[k] = old[k]; continue; }
+    const id = `${p}-${m}-${g.slice(0, 2)}`, group = GROUPS.find(x => x.id === g.slice(0, 2));
+    if (seen.has(id) || !group) continue;
+    seen.add(id);
+    const subs = group.progs.map(s => old[`${p}-${m}-${s.id}`]);
+    if (!subs.every(Boolean)) continue;                 // 整組都練過才算
+    out[id] = { p: 1 };
+    if (subs.some(s => s.e === 'fail')) out[id].e = 'fail'; else if (subs.every(s => s.e === 'pass')) out[id].e = 'pass';
+  }
+  return out;
+}
+if (!PROGS.some(p => p.id === cfg.prog)) cfg.prog = cfg.prog.slice(0, 2);
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ cfg, marks })); } catch { /* 私密瀏覽 */ } };
 
 // 執行中的狀態
@@ -45,7 +62,7 @@ function render() {
   if (!onStage) return;
 
   $('viewbar').hidden = inExam(); $('playGrp').hidden = inExam(); $('examBar').hidden = !inExam();
-  if (inExam()) $('examBar').firstChild.textContent = `第 ${exam.i + 1} / ${exam.list.length} 題　${key.label}　${curProg().group.title} ${curProg().label}`;
+  if (inExam()) $('examBar').firstChild.textContent = `第 ${exam.i + 1} / ${exam.list.length} 題　${key.label}　${curProg().title}`;
   const v = visible();
   for (const b of document.querySelectorAll('#toggles button')) { const on = !!cfg.show[b.dataset.t]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   for (const b of document.querySelectorAll('#presets button')) b.classList.toggle('on', Object.entries(PRESETS[b.dataset.p]).every(([k, x]) => cfg.show[k] === x));
@@ -56,7 +73,7 @@ function render() {
   $('skipBtn').hidden = !running || inExam();
   $('meter').hidden = !mic;
   $('bpm').value = cfg.bpm; $('bpmOut').textContent = cfg.bpm;
-  drawScore($('score'), { chords: chords(), key, useSig: cfg.useSig, show: v, current: cur, status, onChord: pickChord, label: `${key.label} ${curProg().group.title} ${curProg().label}` });
+  drawScore($('score'), { chords: chords(), key, useSig: cfg.useSig, show: v, current: cur, status, onChord: pickChord, label: `${key.label} ${curProg().title}` });
   if (cfg.useSig && !key.vexKey && v.staff && !running && !lastInfo) msg('這個寫法的升降太多，沒有對應的調號，改用臨時記號顯示。', 'warn');
   paintKeys();
 }
@@ -149,12 +166,12 @@ function pickChord(i) {
 /* ---------- 練習／考試 ---------- */
 function clearRun() { clearTimeout(stepTimer); status = []; cur = 0; wrongs = 0; reveal = false; locked = false; sel.clear(); keyMarks = {}; msg(); }
 function prompt() {
-  const n = chords().length;
-  msg(cfg.input === 'mic' ? `第 ${cur + 1} / ${n} 個和弦：彈下去，按住約 1 秒` : `第 ${cur + 1} / ${n} 個和弦：點 4 個琴鍵`);
+  const list = chords(), n = `${list[cur].sec}　第 ${cur + 1} / ${list.length} 個和弦`;
+  msg(cfg.input === 'mic' ? `${n}：彈下去，按住約 1 秒` : `${n}：點 4 個琴鍵`);
 }
 async function start() {
   stopPlay();
-  if (!inExam()) clearRun();
+  if (!inExam()) { const from = cur; clearRun(); cur = from; }   // 先點譜上的和弦，就從那裡開始
   ready();
   running = true;
   if (cfg.input === 'mic') {
@@ -230,7 +247,7 @@ function advance(ms) {
     if (clean) { (marks[`${keyId()}-${cfg.prog}`] ??= {}).p = 1; save(); }
     const done = status;
     stop(); status = done; cur = 0;
-    msg(clean ? '整組完成！可以換平行調再練一次。' : '練完了，有跳過的和弦。', clean ? 'ok' : 'warn');
+    msg(clean ? '整組完成！可以換平行調再練一次。' : '練完了，有些和弦沒練到或跳過。', clean ? 'ok' : 'warn');
     render();
   }, ms);
 }
@@ -289,7 +306,7 @@ function showExamSetup() {
   sync(); $('panel').replaceChildren(c);
 }
 function beginExam() {
-  const keys = [], progs = PROGS.filter(p => cfg.examG.includes(p.group.id));
+  const keys = [], progs = PROGS.filter(p => cfg.examG.includes(p.id));
   PAIRS.forEach((_, p) => keys.push([p, 'M'], [p, 'm']));
   const bag = [];
   while (bag.length < cfg.examN) bag.push(...shuffle([...progs]));
@@ -330,7 +347,7 @@ function endExam() {
     const pr = PROGS.find(p => p.id === r.prog), k = getKey(r.pair, r.mode, !!cfg.alt[`${r.pair}-${r.mode}`]);
     const go = h('<button>看譜練習</button>');
     go.onclick = () => jump(r.pair, r.mode, r.prog);
-    c.querySelector('.res').append(h(`<b style="color:var(--${r.pass ? 'ok' : 'bad'})">${k.label}</b>`), h(`<span>${pr.group.title} ${pr.label} <span class="m">${r.ok.map(v => v ? '✓' : '✗').join('')}</span></span>`), h(`<span>${r.sec.toFixed(0)} 秒</span>`), go);
+    c.querySelector('.res').append(h(`<b style="color:var(--${r.pass ? 'ok' : 'bad'})">${k.label}</b>`), h(`<span>${pr.title} <span class="m">${r.ok.map((v, i) => (i && pr.chords[i].start ? '｜' : '') + (v ? '✓' : '✗')).join('')}</span></span>`), h(`<span>${r.sec.toFixed(0)} 秒</span>`), go);
   }
   c.querySelector('.primary').onclick = showExamSetup;
   $('panel').replaceChildren(c);
@@ -340,8 +357,8 @@ function endExam() {
 function showGrid() {
   const st = (p, m, g) => { const x = marks[`${p}-${m}-${g}`]; return !x ? ['', '還沒練'] : x.e === 'pass' ? ['s-pass', '考過'] : x.e === 'fail' ? ['s-fail', '沒過'] : ['s-p', '練過']; };
   const box = h(`<div style="width:100%;max-width:900px"><div class="legend"><span><i></i>還沒練</span><span><i class="s-p"></i>練習完成過</span><span><i class="s-pass"></i>模擬考通過</span><span><i class="s-fail"></i>模擬考沒過</span></div>
-  <table><thead><tr><th></th>${GROUPS.map(g => `<th colspan="${g.progs.length}">${g.title}</th>`).join('')}</tr><tr><th></th>${PROGS.map(p => `<th>${p.label}</th>`).join('')}</tr></thead><tbody>
-  ${PAIRS.map((_, p) => ['M', 'm'].map(m => { const k = getKey(p, m, !!cfg.alt[`${p}-${m}`]); return `<tr><th class="kn">${k.label}</th>${PROGS.map(g => { const [c, t] = st(p, m, g.id); return `<td><button class="${c}" data-p="${p}" data-m="${m}" data-g="${g.id}" aria-label="${k.label} ${g.group.title} ${g.label} ${t}"></button></td>`; }).join('')}</tr>`; }).join('')).join('')}</tbody></table></div>`);
+  <table><thead><tr><th></th>${PROGS.map(p => `<th>${p.title}　${p.sub}</th>`).join('')}</tr></thead><tbody>
+  ${PAIRS.map((_, p) => ['M', 'm'].map(m => { const k = getKey(p, m, !!cfg.alt[`${p}-${m}`]); return `<tr><th class="kn">${k.label}</th>${PROGS.map(g => { const [c, t] = st(p, m, g.id); return `<td><button class="${c}" data-p="${p}" data-m="${m}" data-g="${g.id}" aria-label="${k.label} ${g.title} ${t}"></button></td>`; }).join('')}</tr>`; }).join('')).join('')}</tbody></table></div>`);
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) jump(+b.dataset.p, b.dataset.m, b.dataset.g); });
   $('panel').replaceChildren(box);
 }
@@ -358,9 +375,9 @@ function setView(v) {
 function change(fn) { stopPlay(); if (running) stop(); clearRun(); fn(); save(); if (view !== 'practice') setView('practice'); else render(); }
 
 for (const g of GROUPS) {
-  const d = h(`<div class="pg"><span>${g.title}</span></div>`);
-  for (const p of g.progs) { const b = h(`<button data-id="${p.id}">${p.label}</button>`); b.onclick = () => change(() => { cfg.prog = p.id; }); d.append(b); }
-  $('progs').append(d);
+  const b = h(`<button data-id="${g.id}">${g.title}　${g.sub}</button>`);
+  b.onclick = () => change(() => { cfg.prog = g.id; });
+  $('progs').append(b);
 }
 $('tabs').onclick = e => { const v = e.target.dataset.view; if (v) setView(v); };
 $('parBtn').onclick = () => change(() => { cfg.mode = cfg.mode === 'M' ? 'm' : 'M'; });
@@ -387,7 +404,7 @@ $('bpm').oninput = e => { cfg.bpm = +e.target.value; $('bpmOut').textContent = c
 $('playAll').onclick = () => playSeq([{ mode: cfg.mode }]);
 $('playSB').onclick = () => playSeq([{ mode: cfg.mode, sb: true }]);
 $('playCmp').onclick = () => playSeq([{ mode: 'M' }, { mode: 'm' }]);
-$('goBtn').onclick = () => { if (running) { stop(); if (inExam()) sel.clear(); else clearRun(); render(); } else start(); };
+$('goBtn').onclick = () => { if (running) { stop(); if (!inExam()) clearRun(); render(); } else start(); };
 $('skipBtn').onclick = skip;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stopPlay(); if (running) { stop(); if (!inExam()) clearRun(); msg('已暫停，按開始繼續。', 'warn'); render(); } } });
 

@@ -25,7 +25,11 @@ export const GROUPS = [
       c('V', ['6', '4'], 'G3', 'E4 G4 C5', 1), c('', ['–5', '–3'], 'G2', 'D4 G4 B4', 7), I_c(1, 2)] },
   ] },
 ];
-export const PROGS = GROUPS.flatMap(g => g.progs.map(p => ({ ...p, group: g })));
+// 題目＝一大組：把組內各小題接成連續的譜，sec 是小題標號，start 表示小題的第一個和弦
+export const PROGS = GROUPS.map(g => ({
+  id: g.id, title: g.title, sub: g.sub,
+  chords: g.progs.flatMap(p => p.chords.map((ch, i) => ({ ...ch, sec: p.label, start: i === 0 }))),
+}));
 
 // fifths：調號（正=升、負=降）。altM / altm：另一種等音寫法
 export const PAIRS = [
@@ -75,7 +79,7 @@ export function realize(prog, key) {
     const bass = transpose(ch.b, key), right = ch.r.map(x => transpose(x, key));
     let num = ch.n;
     if (!key.isMajor && num !== 'V') num = num === 'ii' ? 'ii°' : num.toLowerCase();
-    return { num, fig: ch.f, deg: ch.s, beats: ch.d, bass, right,
+    return { num, fig: ch.f, deg: ch.s, beats: ch.d, sec: ch.sec, start: !!ch.start, bass, right,
       notes: [bass, ...right], midis: [bass.midi, ...right.map(n => n.midi)] };
   });
 }

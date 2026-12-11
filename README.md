@@ -1,6 +1,6 @@
 # 和弦練習
 
-24 個大小調 × 8 組和弦進行的鍵盤和聲練習網站。純 HTML/JS，不用建置。主要裝置是 iPad Pro 12.9 吋 Safari。
+24 個大小調 × 3 大組（8 組和弦進行）的鍵盤和聲練習網站。純 HTML/JS，不用建置。主要裝置是 iPad Pro 12.9 吋 Safari。
 
 - 本機執行：`python3 -m http.server 8765`，開 http://localhost:8765
 - 測試：`npm test`；麥克風判定的準確度：開 `tests/detect.html`，再執行 `tests/bench.js` 的 `run`
