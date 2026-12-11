@@ -1,7 +1,7 @@
 // 麥克風：偵測到彈下和弦 → 等聲音穩定 → 交給 judge 判定。
-import { getContext, setSession, isPlaying } from './audio.js?v=19';
-import { judge, N } from './detect.js?v=19';
-import { closest } from './grade.js?v=19';
+import { getContext, setSession, isPlaying } from './audio.js?v=20';
+import { judge, N } from './detect.js?v=20';
+import { closest } from './grade.js?v=20';
 
 const WAIT = 1500;                                      // 只聽到左手時，再等右手多久（毫秒）
 
@@ -24,6 +24,7 @@ export class Mic {
     this.need = (N / c.sampleRate) * 1000 + 120;        // 起音後要收滿一個視窗
     this.timer = setInterval(() => this.tick(), 40);
   }
+  reset() { this.onset = 0; this.pending = null; }       // 忘掉正在聽的，重新開始
   stop() {
     clearInterval(this.timer);
     this.stream?.getTracks().forEach(t => t.stop());
@@ -54,7 +55,7 @@ export class Mic {
       } else if (now - this.onset >= this.need) {
         this.onset = 0;
         this.big.getFloatTimeDomainData(this.buf);
-        const want = this.expected(), r = closest(want.map(e => judge(this.buf, getContext().sampleRate, e)));
+        const want = this.expected(), r = closest(want.map(e => ({ ...judge(this.buf, getContext().sampleRate, e), target: e })));
         if (r.partial) { this.pending = { r, buf: this.buf.slice(), want: String(want), until: now + WAIT }; this.onState?.('waiting'); }
         else this.onResult(r, this.buf);
       }

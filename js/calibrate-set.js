@@ -1,5 +1,5 @@
 // 真琴校正的題目與統計：純函式。題目固定不隨機，不同次的結果才能比較。
-import { PROGS, getKey, realize } from './theory.js?v=19';
+import { PROGS, getKey, realize } from './theory.js?v=20';
 
 // 要彈的音（由 expected 改成的錯法）；want 是麥克風應該有的判定
 const CATS = [

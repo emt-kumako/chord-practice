@@ -63,3 +63,17 @@ test('三大組的小題都標 a、b、c', () => withPage(browser, {}, async pag
   for (const id of ['g1', 'g2', 'g3']) { await page.click(`#progs [data-id=${id}]`); marks.push(await page.see(() => [...document.querySelectorAll('#score .sec')].map(t => t.textContent).join(''))); }
   assert.deepEqual(marks, ['a.b.c.', 'a.b.c.', 'a.b.']);
 }));
+
+test('第一次輸入名字不能用 Esc 跳過；之後換使用者可以', () => withPage(browser, { seed: null }, async page => {
+  await page.click('#userName');
+  await page.type('小');
+  for (let i = 0; i < 3; i++) await page.key('Escape');
+  await new Promise(ok => setTimeout(ok, 200));
+  assert.equal(await asking(page), true);
+  await enter(page, '明');
+  await page.click('#tabs [data-view=grid]');
+  await page.click('#userBtn');
+  assert.equal(await asking(page), true);
+  await page.key('Escape');
+  await page.until('視窗關掉', async () => !(await asking(page)));
+}));

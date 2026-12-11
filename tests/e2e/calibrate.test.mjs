@@ -122,3 +122,27 @@ for (const [name, size] of [['iPad 橫放', { width: 1366, height: 1024 }], ['iP
     assert.deepEqual(out, []);
   }));
 }
+
+test('只彈左手後重彈，不會把上一次算進來', () => withPage(browser, PAGE, async page => {
+  await fakeMic(page);
+  await begin(page);
+  await page.see(() => window.__play([48]));
+  await page.untilMessage(/只聽到左手/, 4000);
+  await page.click('#again');
+  await sleep(2500);
+  assert.match(await page.message(), /照著亮起的鍵/);
+  assert.match(await text(page, '#count'), /^第 1 /);
+}));
+
+test('暫停過再測一次，按鈕寫「開始」', () => withPage(browser, PAGE, async page => {
+  await fakeMic(page);
+  await begin(page);
+  await answer(page);
+  await page.see(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; });
+  assert.equal(await text(page, '#go'), '繼續');
+  await page.click('#go');
+  await question(page, 2);
+  await page.click('#end');
+  await page.click('#restart');
+  assert.equal(await text(page, '#go'), '開始');
+}));

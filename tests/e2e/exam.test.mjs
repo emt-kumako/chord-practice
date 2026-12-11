@@ -124,3 +124,58 @@ test('考試中看不到琴鍵答案和對錯，也不能換題換調；五線�
   assert.deepEqual(await seen(), hidden);
   assert.equal(await page.see(() => document.querySelector('#keyBtn').textContent), key);
 }));
+
+for (const at of ['中間', '最後']) test(`剛記錄${at}的和弦就暫停，回來從下一個繼續，成績不會錯位`, () => withPage(browser, {}, async page => {
+  await beginExam(page);
+  const q = await question(page, 1), n = q.chords.length, stopAt = at === '最後' ? n - 1 : 0;
+  await play(page, q.chords.slice(0, stopAt));
+  await turn(page, stopAt);
+  await page.press(q.chords[stopAt]);
+  await page.untilMessage(/已記錄/);
+  await page.click('#goBtn');
+  await page.release(q.chords[stopAt]);
+  await page.click('#goBtn');
+  if (at === '中間') for (let i = 1; i < n; i++) {
+    await turn(page, i);
+    await strike(page, i === 2 ? q.chords[i].map((m, k) => (k === 2 ? m + 1 : m)) : q.chords[i]);
+  }
+  await question(page, 2);
+  await page.click('#quitX');
+  const marks = (await page.see(() => document.querySelector('#panel .res').innerText)).replace(/[^✓✗]/g, '');
+  assert.equal(marks, q.chords.map((_, i) => (at === '中間' && i === 2 ? '✗' : '✓')).join(''));
+}));
+
+test('考完一題就存檔，中途重新載入不會不見，也不改原本選的調', () => withPage(browser, { seed: { user: '測試', cfg: { pair: 3, mode: 'm' } } }, async page => {
+  const before = await page.see(() => document.querySelector('#keyBtn').textContent);
+  await beginExam(page);
+  const q = await question(page, 1);
+  await play(page, q.chords);
+  await question(page, 2);
+  await page.reload();
+  assert.equal(await page.see(() => document.querySelector('#keyBtn').textContent), before);
+  assert.equal(await mastery(page, `${q.key} ${q.group}`, '模擬考'), '非常熟練');
+}));
+
+test('放棄時按著的琴鍵，不會算進下一題', () => withPage(browser, {}, async page => {
+  await beginExam(page);
+  const q = await question(page, 1);
+  await page.press(q.chords[0].slice(0, 3));
+  await page.click('#quitQ');
+  await question(page, 2);
+  await page.release(q.chords[0].slice(0, 3));
+  await new Promise(ok => setTimeout(ok, 300));
+  assert.match(await page.message(), /第 1 \/ /);
+}));
+
+test('考試暫停時不能換作答方式，開始作答前可以', () => withPage(browser, {}, async page => {
+  const choosing = () => page.see(() => document.querySelector('#inputs').getClientRects().length > 0);
+  await beginExam(page);
+  await page.click('#goBtn');
+  assert.equal(await choosing(), true, '還沒作答');
+  await page.click('#goBtn');
+  const q = await question(page, 1);
+  await play(page, q.chords.slice(0, 1));
+  await turn(page, 1);
+  await page.click('#goBtn');
+  assert.equal(await choosing(), false);
+}));

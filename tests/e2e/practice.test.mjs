@@ -166,3 +166,55 @@ test('提示模式也能跟拍子', () => withPage(browser, {}, async page => {
   for (const [i, chord] of chords.entries()) { await turn(page, i); await strike(page, chord); }
   await page.untilMessage(/整組都跟上了.*非常熟練/);
 }));
+
+test('提示模式：錯 3 次之前不標出該彈哪個鍵', () => withPage(browser, {}, async page => {
+  await page.click('#presets [data-p=hint]');
+  await startMidi(page);
+  for (let i = 1; i <= 3; i++) {
+    await page.press([C3, Eb4, G4, C5]);
+    await page.until('標出錯音', async () => (await marksOn(page, [Eb4]))[0] === 'extra');
+    assert.deepEqual(await marksOn(page, [C3, E4]), ['good', i < 3 ? '' : 'miss']);
+    await page.release([C3, Eb4, G4, C5]);
+    if (i < 3) { await page.press([C3]); await page.release([C3]); await page.until('標示清掉', async () => (await marksOn(page, [Eb4]))[0] === ''); }
+  }
+}));
+
+test('提示模式：練習中再點提示，已固定的八度不會解開', () => withPage(browser, {}, async page => {
+  await page.click('#presets [data-p=hint]');
+  const chords = answer('C 大調', '第一組'), other = otherWay('C 大調', chords);
+  await startMidi(page);
+  await strike(page, chords[0]);
+  await turn(page, 1);
+  await page.click('#presets [data-p=hint]');
+  await page.press(other[1]);
+  await page.untilMessage(/八度不對|低音不對|多了/);
+}));
+
+test('切到提示就不顯示音名，和模擬考相同', () => withPage(browser, {}, async page => {
+  const label = () => page.see(() => document.querySelector('.k[data-m="62"]').textContent);
+  await page.click('#toggles [data-t=names]');
+  assert.equal(await label(), 'D');
+  await page.click('#presets [data-p=hint]');
+  assert.equal(await label(), '');
+}));
+
+test('提示模式用真琴往下移八度彈錯，琴鍵標在彈的位置', () => withPage(browser, {}, async page => {
+  await page.see(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const A = await import(document.querySelector('script[type=module]').src.replace('app.js', 'audio.js'));
+      await A.load();
+      const c = new AudioContext(), out = c.createMediaStreamDestination();
+      window.__play = notes => notes.forEach(m => A.renderNote(c, out, m, c.currentTime + 0.02, 1.3, 0.25));
+      return out.stream;
+    };
+  });
+  await page.click('#presets [data-p=hint]');
+  await page.click('#inputs [data-i=mic]');
+  await page.click('#goBtn');
+  await turn(page, 0, 20000);
+  await new Promise(ok => setTimeout(ok, 400));
+  await page.see(() => window.__play([36, 53, 55, 60]));
+  await page.untilMessage(/多了|不對|沒彈到/);
+  assert.deepEqual(await marksOn(page, [C3, E4, G4, C5]), ['', '', '', '']);
+  assert.deepEqual(await marksOn(page, [53]), ['extra']);
+}));

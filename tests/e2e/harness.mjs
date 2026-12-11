@@ -120,6 +120,7 @@ export async function launch() {
         }, selector)));
         for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
       },
+      async key(key) { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: { Escape: 27 }[key] }); },
       type: text => cdp('Input.insertText', { text }),
       async reload() { await cdp('Page.reload'); await sleep(300); await until('重新載入', () => see(() => document.readyState === 'complete' && document.querySelectorAll('#score .hit').length > 0).catch(() => false), 20000); },
       resize: s => cdp('Emulation.setDeviceMetricsOverride', { width: s.width, height: s.height, deviceScaleFactor: s.mobile ? 2 : 1, mobile: !!s.mobile }),

@@ -1,8 +1,8 @@
 // 真琴校正頁：照指示在真琴上彈，統計麥克風判得準不準。聲音只在這台裝置上分析，不錄音、不上傳。
-import { getContext, unlock } from './audio.js?v=19';
-import { Mic } from './mic.js?v=19';
-import { features } from './detect.js?v=19';
-import { buildSet, rows, report, HEAD } from './calibrate-set.js?v=19';
+import { getContext, unlock } from './audio.js?v=20';
+import { Mic } from './mic.js?v=20';
+import { features } from './detect.js?v=20';
+import { buildSet, rows, report, HEAD } from './calibrate-set.js?v=20';
 
 const $ = id => document.getElementById(id);
 const VERDICT = { ok: '麥克風判「對」', wrong: '麥克風判「錯」', unclear: '麥克風「沒聽清楚」' };
@@ -67,7 +67,7 @@ function next() { clearTimeout(timer); if (at + 1 >= set.length) return finish()
 
 async function start() {
   unlock();                                             // iOS 規定要在點擊時啟動聲音
-  show('run'); ask();
+  show('run'); ask(); $('go').textContent = '開始';
   locked = true; msg('正在開啟麥克風…');
   const me = mic = new Mic({
     expected: () => [set[at].expected],
@@ -104,9 +104,9 @@ async function copy() {
 }
 
 $('go').onclick = () => { $('error').textContent = ''; start(); };
-$('skip').onclick = () => { delete results[at]; next(); };
-$('back').onclick = () => { clearTimeout(timer); if (at) at--; delete results[at]; ask(); };
-$('again').onclick = () => { clearTimeout(timer); delete results[at]; ask(); };
+$('skip').onclick = () => { mic?.reset(); delete results[at]; next(); };
+$('back').onclick = () => { mic?.reset(); clearTimeout(timer); if (at) at--; delete results[at]; ask(); };
+$('again').onclick = () => { mic?.reset(); clearTimeout(timer); delete results[at]; ask(); };
 $('end').onclick = finish;
 $('copy').onclick = copy;
 $('restart').onclick = () => { at = 0; results = []; show('intro'); };
