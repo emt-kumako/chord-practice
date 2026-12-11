@@ -19,3 +19,5 @@
 最後階段再做：Yamaha MIDI、跟拍子模式、其他裝置的版面。
 
 使用 [VexFlow](https://www.vexflow.com/)（MIT）與 Salamander Grand Piano 取樣（Alexander Holm，CC BY 3.0）。
+
+更新上線時，把 `index.html` 和 `js/*.js` 裡所有的 `?v=` 一起加 1，否則瀏覽器可能混用新舊檔案。

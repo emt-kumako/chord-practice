@@ -1,7 +1,7 @@
-import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js';
-import * as audio from './audio.js';
-import { Mic } from './mic.js';
-import { drawScore } from './score.js';
+import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=4';
+import * as audio from './audio.js?v=4';
+import { Mic } from './mic.js?v=4';
+import { drawScore } from './score.js?v=4';
 
 const $ = id => document.getElementById(id);
 const PRESETS = {
