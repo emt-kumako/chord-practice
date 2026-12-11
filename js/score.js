@@ -1,5 +1,5 @@
 // 五線譜（VexFlow）＋上方音級、下方級數。譜隱藏時仍用同樣的位置顯示每個和弦。
-import { accidentals } from './theory.js?v=18';
+import { accidentals } from './theory.js?v=19';
 const W = 1150, H = 376, SVGNS = 'http://www.w3.org/2000/svg';
 const COLORS = { ink: '#1c2733', ok: '#1f8a4c', bad: '#c9352b', late: '#a86b00' };
 

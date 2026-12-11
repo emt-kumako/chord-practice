@@ -141,3 +141,5 @@ td button{min-height:44px}th:first-child{width:92px}th.kn{font-size:15px;padding
 .ask-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;font-size:20px;text-align:center}.ask-box #notes{font-size:34px;font-weight:700}.ask-box #msg{min-height:34px}
 .cal-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0 12px 12px}
 @media(max-width:700px){.ask-box #notes{font-size:24px}.cal #kbd{position:relative;height:150px}.cal .card table{font-size:13px}.cal th,.cal td{padding:3px;font-size:12px}.cal .k{font-size:9px}}
+.cal .k{white-space:nowrap}.cal .k[data-m="60"]{border-top:6px solid var(--bad);font-size:12px;font-weight:700}
+@media(max-width:700px){.cal .k,.cal .k[data-m="60"]{font-size:8px}}

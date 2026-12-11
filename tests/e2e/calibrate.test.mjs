@@ -76,6 +76,17 @@ test('可以回上一題重彈，不會重複計算', () => withPage(browser, PA
   assert.equal((await table(page))[0][2], '1');
 }));
 
+test('琴鍵從 C 開始，標出中央 C 和要彈的音名', () => withPage(browser, PAGE, async page => {
+  await fakeMic(page);
+  await begin(page);
+  const keys = await page.see(() => [...document.querySelectorAll('#kbd .k')].map(k => [+k.dataset.m, k.textContent]));
+  assert.equal(keys[0][0] % 12, 0);
+  assert.equal(keys.at(-1)[0] % 12, 0);
+  const names = Object.fromEntries(keys);
+  assert.equal(names[60], '中央C');
+  assert.deepEqual([48, 64, 67, 72].map(m => names[m]), ['C3', 'E4', 'G4', 'C5']);
+}));
+
 test('右手晚一點才彈，會等到右手再判定', () => withPage(browser, PAGE, async page => {
   await fakeMic(page);
   await begin(page);

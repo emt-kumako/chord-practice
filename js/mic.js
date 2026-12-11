@@ -1,7 +1,7 @@
 // 麥克風：偵測到彈下和弦 → 等聲音穩定 → 交給 judge 判定。
-import { getContext, setSession, isPlaying } from './audio.js?v=18';
-import { judge, N } from './detect.js?v=18';
-import { closest } from './grade.js?v=18';
+import { getContext, setSession, isPlaying } from './audio.js?v=19';
+import { judge, N } from './detect.js?v=19';
+import { closest } from './grade.js?v=19';
 
 const WAIT = 1500;                                      // 只聽到左手時，再等右手多久（毫秒）
 

@@ -1,8 +1,8 @@
 // 真琴校正頁：照指示在真琴上彈，統計麥克風判得準不準。聲音只在這台裝置上分析，不錄音、不上傳。
-import { getContext, unlock } from './audio.js?v=18';
-import { Mic } from './mic.js?v=18';
-import { features } from './detect.js?v=18';
-import { buildSet, rows, report, HEAD } from './calibrate-set.js?v=18';
+import { getContext, unlock } from './audio.js?v=19';
+import { Mic } from './mic.js?v=19';
+import { features } from './detect.js?v=19';
+import { buildSet, rows, report, HEAD } from './calibrate-set.js?v=19';
 
 const $ = id => document.getElementById(id);
 const VERDICT = { ok: '麥克風判「對」', wrong: '麥克風判「錯」', unclear: '麥克風「沒聽清楚」' };
@@ -17,8 +17,7 @@ function msg(text, cls = '') { $('msg').textContent = text; $('msg').className =
 
 function buildKeys() {
   const all = set.flatMap(q => q.play);
-  let lo = Math.min(...all), hi = Math.max(...all);
-  if (isBlack(lo)) lo--; if (isBlack(hi)) hi++;
+  const lo = Math.floor(Math.min(...all) / 12) * 12, hi = Math.ceil(Math.max(...all) / 12) * 12;   // 從 C 到 C，才不會看錯位置
   const whites = [];
   for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
   const w = 100 / whites.length;
@@ -27,7 +26,6 @@ function buildKeys() {
     d.className = 'k ' + (isBlack(m) ? 'b' : 'w'); d.dataset.m = m;
     d.style.left = (isBlack(m) ? (whites.indexOf(m - 1) + 1) * w - w * 0.31 : whites.indexOf(m) * w) + '%';
     d.style.width = (isBlack(m) ? w * 0.62 : w) + '%';
-    if (m % 12 === 0) d.textContent = name(m);
     $('kbd').append(d);
   }
 }
@@ -40,6 +38,7 @@ function ask() {
   for (const d of $('kbd').children) {
     const i = q.play.indexOf(+d.dataset.m);
     d.classList.toggle('ansL', i === 0); d.classList.toggle('ansR', i > 0);
+    d.textContent = i >= 0 ? name(+d.dataset.m) : d.dataset.m === '60' ? '中央C' : d.dataset.m % 12 === 0 ? name(+d.dataset.m) : '';
   }
   $('back').disabled = at === 0;
   msg('照著亮起的鍵，先找好位置，再兩手同時彈，按住約 1 秒');
