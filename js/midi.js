@@ -25,7 +25,7 @@ export class Collector {
   constructor({ expected, ready, onChord }) { Object.assign(this, { expected, ready, onChord }); this.held = new Set(); this.reset(); }
   reset() { clearTimeout(this.timer); this.dirty = false; this.peak = []; }
   noteOn(m) {
-    this.held.add(m); this.dirty = true;
+    this.held.add(m); this.dirty = true; this.lastOn = performance.now();
     if (this.held.size >= this.peak.length) this.peak = [...this.held];
     this.arm(90, false);                                // 兩手不會完全同時
   }
@@ -39,6 +39,15 @@ export class Collector {
     if (judgeExact(now, exp).verdict === 'ok') return this.emit(now);
     if (now.length < exp.length) return;                // 還沒彈齊，等他繼續按或放開
     if (final) this.emit(now); else this.arm(210, true);
+  }
+  // 跟拍子：這個和弦的時間到了，立刻結算。next 是下一個和弦的音；earlyMs 內才彈的可能是提早彈下一個，留著繼續等
+  flush(next, earlyMs = 0) {
+    if (!this.dirty) return;
+    const exp = this.expected(), now = [...this.held];
+    if (now.length && judgeExact(now, exp).verdict === 'ok') return this.emit(now);
+    const early = next && now.length && performance.now() - this.lastOn <= earlyMs;
+    if (early && (this.peak.length < exp.length || now.every(m => next.includes(m)) || next.every(m => now.includes(m)))) return;
+    this.emit(this.peak);
   }
   emit(notes) { this.reset(); if (notes.length >= 2) this.onChord(notes); } // 單音當作碰到，不算
 }

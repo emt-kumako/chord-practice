@@ -1,7 +1,9 @@
 // 五線譜（VexFlow）＋上方音級、下方級數。譜隱藏時仍用同樣的位置顯示每個和弦。
-import { accidentals } from './theory.js?v=7';
+import { accidentals } from './theory.js?v=12';
 const W = 1150, H = 376, SVGNS = 'http://www.w3.org/2000/svg';
-const COLORS = { ink: '#1c2733', ok: '#1f8a4c', bad: '#c9352b' };
+const COLORS = { ink: '#1c2733', ok: '#1f8a4c', bad: '#c9352b', late: '#a86b00' };
+
+const MARK = { ok: ['✓', '對'], bad: ['✗', '錯'], late: ['–', '沒跟上'] };
 
 function el(parent, tag, attrs, text) {
   const e = document.createElementNS(SVGNS, tag);
@@ -11,7 +13,7 @@ function el(parent, tag, attrs, text) {
   return e;
 }
 
-export function drawScore(host, { chords, key, useSig, show, current, status, onChord, label }) {
+export function drawScore(host, { chords, key, useSig, show, current, status, graded, onChord, label }) {
   host.replaceChildren();
   const VF = window.Vex?.Flow;
   if (!VF) { host.textContent = '五線譜元件載入失敗，請檢查網路後重新整理。'; return; }
@@ -59,7 +61,7 @@ export function drawScore(host, { chords, key, useSig, show, current, status, on
         if (stem) o.stem_direction = stem; else o.auto_stem = true;
         const s = new VF.StaveNote(o);
         as.forEach((a, i) => a && s.addModifier(new VF.Accidental(a), i));
-        const col = COLORS[status?.[ci] === 'ok' ? 'ok' : status?.[ci] === 'bad' ? 'bad' : 'ink'];
+        const col = COLORS[status?.[ci]] || COLORS.ink;
         s.setStyle({ fillStyle: col, strokeStyle: col }); s.setStemStyle({ strokeStyle: col }); s.setLedgerLineStyle({ strokeStyle: '#555', lineWidth: 1.4 });
         return s;
       };
@@ -107,7 +109,7 @@ export function drawScore(host, { chords, key, useSig, show, current, status, on
     if (i === current) el(back, 'rect', { x: cx - hw, y: 8, width: hw * 2, height: H - 16, rx: 12, class: 'cur' });
     if (!show.staff) {
       el(svg, 'circle', { cx, cy: 190, r: rad, class: `dot ${st || ''}` });
-      el(svg, 'text', { x: cx, y: 199, class: 'dot-n' }, st === 'ok' ? '✓' : st === 'bad' ? '✗' : i + 1);
+      el(svg, 'text', { x: cx, y: 199, class: 'dot-n' }, MARK[st]?.[0] || i + 1);
     }
     if (show.deg) { el(svg, 'text', { x: cx, y: 42, class: 'deg' }, c.deg); el(svg, 'path', { d: `M${cx - 6} 18l6-7 6 7`, class: 'hat' }); }
     if (show.roman) {
@@ -116,6 +118,10 @@ export function drawScore(host, { chords, key, useSig, show, current, status, on
       const w = hasNum ? t.getComputedTextLength() : 0;
       const fx = hasNum ? cx - 8 + w / 2 + 3 : cx - 8, n = c.fig.length;
       c.fig.forEach((f, k) => el(svg, 'text', { x: fx, y: n === 1 ? (f === '7' ? y - 10 : f === '6' ? y - 8 : y) : y - 2 - (n - 1 - k) * 17 + (n === 2 ? 2 : 10), class: 'fig' }, f));
+    }
+    if (graded && st) {                                  // 跟拍子的結果
+      const b = el(svg, 'g', { class: `badge ${st}`, role: 'img', 'aria-label': `第 ${i + 1} 個和弦：${MARK[st][1]}` });
+      if (show.staff) { el(b, 'circle', { cx: cx + 25, cy: 35, r: 11 }); el(b, 'text', { x: cx + 25, y: 40 }, MARK[st][0]); }
     }
     const hit = el(svg, 'rect', { x: cx - hw, y: 0, width: hw * 2, height: H, class: 'hit' });
     hit.addEventListener('click', () => onChord(i));

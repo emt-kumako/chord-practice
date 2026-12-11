@@ -11,9 +11,9 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=12">
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" integrity="sha384-hTp5EB4x3B2hpyg2cOUxiLQjsEiWr0zbn6ABKZvaJm4hMThks7+F9ruInnkC3Vse" crossorigin="anonymous"></script>
-<script type="module" src="js/app.js?v=7"></script>
+<script type="module" src="js/app.js?v=12"></script>
 </head>
 <body>
 <header>
@@ -27,6 +27,7 @@
 <main id="stage">
   <div class="viewbar" id="viewbar">
     <div class="seg" id="presets"><button data-p="learn">學習</button><button data-p="hint">提示</button><button data-p="memo">背譜</button></div>
+    <div class="seg" id="pace"><button data-c="wait">等我彈對</button><button data-c="beat">跟拍子</button></div>
     <div class="chips" id="toggles">
       <button data-t="staff">五線譜</button><button data-t="keys">琴鍵答案</button><button data-t="roman">級數</button><button data-t="deg">音級</button><button data-t="names">音名</button>
     </div>
@@ -36,21 +37,23 @@
   <div id="score"></div>
   <div id="msg" role="status" aria-live="polite"></div>
   <div class="controls">
+    <div class="side">
     <div class="grp" id="playGrp">
       <button id="playAll">▶ 整組</button><button id="playSB">S＋B</button><button id="playCmp">大小調對比</button>
       <label class="bpm">速度 <input id="bpm" type="range" min="40" max="120" step="5"><output id="bpmOut"></output></label>
     </div>
-    <div class="grp">
+    <button id="altBtn"></button>
+    </div>
+    <button id="keyBtn" aria-haspopup="dialog"></button>
+    <div class="side">
+    <button id="parBtn" title="切換平行調"></button>
+    <div class="grp" id="goGrp">
       <div class="seg" id="inputs"><button data-i="mic">🎤 真琴</button><button data-i="midi">🎹 MIDI</button><button data-i="keys">👆 琴鍵</button></div>
       <div id="meter" hidden><i></i></div>
       <button id="skipBtn" hidden>跳過</button>
       <button id="goBtn" class="primary">開始練習</button>
     </div>
-  </div>
-  <div class="keybox">
-    <button id="altBtn"></button>
-    <button id="keyBtn" aria-haspopup="dialog"></button>
-    <button id="parBtn" title="切換平行調"></button>
+    </div>
   </div>
   <div id="kbd" aria-label="鋼琴鍵盤"></div>
 </main>

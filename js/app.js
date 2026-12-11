@@ -1,8 +1,9 @@
-import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=7';
-import * as audio from './audio.js?v=7';
-import { Mic } from './mic.js?v=7';
-import { drawScore } from './score.js?v=7';
-import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=7';
+import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=12';
+import * as audio from './audio.js?v=12';
+import { Mic } from './mic.js?v=12';
+import { drawScore } from './score.js?v=12';
+import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=12';
+import { timeline } from './beat.js?v=12';
 
 const $ = id => document.getElementById(id);
 const PRESETS = {
@@ -13,7 +14,7 @@ const PRESETS = {
 const STORE = 'chord-practice-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* 無法讀取就用預設 */ }
-const cfg = Object.assign({ pair: 0, mode: 'M', prog: 'g1', show: { ...PRESETS.learn, names: false }, useSig: true, alt: {}, bpm: 60, input: 'mic', examN: 6, examG: ['g1', 'g2', 'g3'] }, saved.cfg);
+const cfg = Object.assign({ pair: 0, mode: 'M', prog: 'g1', show: { ...PRESETS.learn, names: false }, useSig: true, alt: {}, bpm: 60, input: 'mic', pace: 'wait', examN: 6, examG: ['g1', 'g2', 'g3'] }, saved.cfg);
 const marks = migrate(saved.marks || {});                        // 熟練度：'pair-mode-prog' → {p, e}
 // 舊版按 8 小題記錄，換成按 3 大組
 function migrate(old) {
@@ -39,6 +40,7 @@ let view = 'practice', running = false, cur = 0, status = [], wrongs = 0, reveal
 let sel = new Set(), keyMarks = {}, lit = new Set(), exam = null, override = null, lastInfo = '';
 let mic = null, playTimers = [], stepTimer = 0;
 let midi = null, midiNames = [];
+let beat = null, graded = false;                         // 跟拍子：進行中的狀態；譜上要不要標結果
 if (cfg.input === 'midi' && !midiSupported()) cfg.input = 'mic';
 const NO_MIDI = '這個瀏覽器不支援 MIDI。電腦請用 Chrome 或 Edge；iPad 的 Safari 請用「真琴」。';
 
@@ -47,6 +49,8 @@ const curKey = () => { const m = override || cfg.mode; return getKey(cfg.pair, m
 const curProg = () => PROGS.find(p => p.id === cfg.prog) || PROGS[0];
 const chords = () => realize(curProg(), curKey());
 const inExam = () => !!exam && !exam.finished;
+const onBeat = () => cfg.pace === 'beat' && !inExam();
+const aim = () => beat ? Math.max(beat.target, 0) : cur;  // 現在彈的算哪一個和弦
 const visible = () => inExam() ? PRESETS.memo : cfg.show;
 
 /* ---------- 畫面 ---------- */
@@ -56,6 +60,7 @@ function render() {
   const onStage = view === 'practice' || inExam();
   $('stage').hidden = !onStage; $('panel').hidden = onStage;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  document.body.classList.toggle('running', running); document.body.classList.toggle('in-exam', inExam());
   const key = curKey(), par = getKey(cfg.pair, key.isMajor ? 'm' : 'M', !!cfg.alt[`${cfg.pair}-${key.isMajor ? 'm' : 'M'}`]);
   $('keyBtn').textContent = key.label;
   $('keyBtn').classList.toggle('minor', !key.isMajor); $('parBtn').classList.toggle('minor', !par.isMajor);
@@ -73,24 +78,51 @@ function render() {
   for (const b of document.querySelectorAll('#presets button')) b.classList.toggle('on', Object.entries(PRESETS[b.dataset.p]).every(([k, x]) => cfg.show[k] === x));
   for (const b of document.querySelectorAll('#sigs button')) b.classList.toggle('on', !!b.dataset.s === cfg.useSig);
   for (const b of document.querySelectorAll('#inputs button')) { b.classList.toggle('on', b.dataset.i === cfg.input); b.disabled = running; }
+  for (const b of document.querySelectorAll('#pace button')) { b.classList.toggle('on', b.dataset.c === cfg.pace); b.disabled = running; }
+  $('bpm').disabled = !!beat;
+  $('inputs').hidden = running;                          // 作答中不能換，收起來讓出空間
   $('goBtn').textContent = running ? (inExam() ? '暫停' : '停止') : inExam() ? '開始作答' : '開始練習';
   $('goBtn').classList.toggle('stop', running);
-  $('skipBtn').hidden = !running || inExam();
+  $('skipBtn').hidden = !running || inExam() || onBeat();
   $('meter').hidden = !mic;
   $('bpm').value = cfg.bpm; $('bpmOut').textContent = cfg.bpm;
-  drawScore($('score'), { chords: chords(), key, useSig: cfg.useSig, show: v, current: cur, status, onChord: pickChord, label: `${key.label} ${curProg().title}` });
+  const slid = $('score').scrollLeft;
+  drawScore($('score'), { chords: chords(), key, useSig: cfg.useSig, show: v, current: cur, status, graded, onChord: pickChord, label: `${key.label} ${curProg().title}` });
+  $('score').scrollLeft = slid; followScore();
   if (cfg.useSig && !key.vexKey && v.staff && !running && !lastInfo) msg('這個寫法的升降太多，沒有對應的調號，改用臨時記號顯示。', 'warn');
   paintKeys();
 }
 
-let kbdRange = '';
+let kbdRange = '', shownCur = '';
+// 寬高界線要跟 styles.css 的手機版面一致
+const NARROW = matchMedia('(max-width:700px) and (min-height:501px)'), PHONE = matchMedia('(max-width:700px),(max-height:500px)');
+addEventListener('resize', () => { shownCur = ''; followScore(); });
+NARROW.addEventListener('change', () => render());
+// 手機的譜比螢幕寬：換和弦時自動滑過去
+function followScore() {
+  const box = $('score'), mark = box.querySelector('.cur');
+  if (box.scrollWidth <= box.clientWidth || !mark || shownCur === cfg.prog + cur) return;
+  shownCur = cfg.prog + cur;
+  const b = box.getBoundingClientRect(), m = mark.getBoundingClientRect();
+  box.scrollTo({ left: box.scrollLeft + m.left - b.left - (b.width - m.width) / 3 });
+}
 function buildKeys() {
-  const key = curKey(), isB = m => [1, 3, 6, 8, 10].includes(m % 12);
+  const key = curKey(), split = NARROW.matches, isB = m => [1, 3, 6, 8, 10].includes(m % 12);
   let lo = 43 + key.shift, hi = 79 + key.shift;
   if (isB(lo)) lo--; if (isB(hi)) hi++;
-  if (kbdRange === lo + '-' + hi) return;
-  kbdRange = lo + '-' + hi;
+  if (kbdRange === `${lo}-${hi}-${split}`) return;
+  kbdRange = `${lo}-${hi}-${split}`;
   const box = $('kbd'); box.replaceChildren();
+  if (!split) return fillKeys(box, lo, hi, isB);
+  // 手機直放：拆成高低兩排，琴鍵才夠寬。從 C 或 F 切開，那裡左邊沒有黑鍵
+  const mid = (lo + hi) / 2, cut = Array.from({ length: hi - lo }, (_, i) => lo + 1 + i).filter(m => [0, 5].includes(m % 12)).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+  for (const [text, a, b] of [['▲ 高音', cut, hi], ['▼ 低音', lo, cut - 1]]) {
+    const row = h('<div class="krow"></div>');
+    box.append(h(`<div class="klabel">${text}</div>`), row);
+    fillKeys(row, a, b, isB);
+  }
+}
+function fillKeys(box, lo, hi, isB) {
   const whites = [];
   for (let m = lo; m <= hi; m++) if (!isB(m)) whites.push(m);
   const w = 100 / whites.length;
@@ -110,7 +142,7 @@ function nameOf(m) {
 function paintKeys() {
   buildKeys();
   const ch = chords()[cur], show = ch && (visible().keys || reveal) && !lit.size;
-  for (const d of $('kbd').children) {
+  for (const d of $('kbd').querySelectorAll('.k')) {
     const m = +d.dataset.m, black = d.classList.contains('b');
     d.className = 'k ' + (black ? 'b' : 'w');
     d.textContent = cfg.show.names && !inExam() ? nameOf(m) : '';
@@ -163,22 +195,25 @@ async function playChord(i) {
   audio.play([{ midis: chords()[i].midis, at: 0, dur: 1.6 }]);
 }
 function pickChord(i) {
-  if (inExam()) return;
+  if (inExam() || beat) return;
   if (!running) { stopPlay(); cur = i; keyMarks = {}; sel.clear(); render(); }
   if (!running || i === cur) playChord(i);
 }
 
 /* ---------- 練習／考試 ---------- */
-function clearRun() { clearTimeout(stepTimer); status = []; cur = 0; wrongs = 0; reveal = false; locked = false; sel.clear(); keyMarks = {}; msg(); }
+function clearRun() { clearTimeout(stepTimer); status = []; graded = false; cur = 0; wrongs = 0; reveal = false; locked = false; sel.clear(); keyMarks = {}; msg(); }
 function prompt() {
   const list = chords(), n = `${list[cur].sec}　第 ${cur + 1} / ${list.length} 個和弦`;
-  msg(({ mic: `${n}：彈下去，按住約 1 秒`, midi: `${n}：請彈`, keys: `${n}：點 4 個琴鍵` })[cfg.input]);
+  msg(beat ? n : ({ mic: `${n}：彈下去，按住約 1 秒`, midi: `${n}：請彈`, keys: `${n}：點 4 個琴鍵` })[cfg.input]);
 }
 async function start() {
   stopPlay();
+  if (onBeat() && cfg.input === 'mic') return msg(NO_MIC_BEAT, 'warn');
   if (!inExam()) { const from = cur; clearRun(); cur = from; }   // 先點譜上的和弦，就從那裡開始
   ready();
-  running = true;
+  running = true; shownCur = '';
+  render();
+  if (PHONE.matches) $(inExam() ? 'examBar' : 'score').scrollIntoView({ block: 'start' });
   if (cfg.input === 'mic') {
     msg('正在開啟麥克風…');
     const me = new Mic({
@@ -207,13 +242,16 @@ async function start() {
     }
     if (!running) return;
     collector.reset();
+    if (!midiNames.length && onBeat()) { running = false; render(); return msg('找不到 MIDI 琴。請接好 USB 線並開啟琴的電源，再按一次開始。', 'warn'); }
     if (!midiNames.length) { if (inExam() && !exam.t0) exam.t0 = performance.now(); render(); msg(NO_DEVICE, 'warn'); return; }
   }
   if (inExam() && !exam.t0) exam.t0 = performance.now();
+  if (onBeat()) return startBeat();
   prompt(); render();
 }
 function stop() {
   running = false;
+  if (beat) { beat.timers.forEach(clearTimeout); beat = null; audio.stopAll(); }
   mic?.stop(); mic = null;
   collector.reset();
   clearTimeout(stepTimer); locked = false;
@@ -221,12 +259,80 @@ function stop() {
   msg();
 }
 
+/* 跟拍子：時間到就前進，彈錯也不停 */
+const NO_MIC_BEAT = '跟拍子不能用真琴：前一個和弦的餘音會干擾麥克風判定。請改用 MIDI 或琴鍵。';
+async function startBeat() {
+  const run = beat = { target: -1, timers: [] };
+  graded = true;
+  msg('預備…'); render();
+  await audio.wake();
+  if (beat !== run) return;
+  const list = chords(), tl = timeline(list, cur, cfg.bpm), t0 = audio.tick(tl.clicks);
+  const at = (sec, fn) => run.timers.push(setTimeout(() => { if (beat === run) fn(); }, t0 + sec * 1000 - performance.now()));
+  tl.clicks.filter(c => c.pre).forEach((c, k) => at(c.at, () => msg(`預備 ${k + 1}`)));
+  for (const w of tl.windows) {
+    at(w.openAt, () => {
+      if (run.target < 0) {                             // 第一個和弦：預備時試彈過的不算
+        if (!collector.held.size) collector.reset();
+        run.target = w.i;
+      } else { run.next = w.i; run.stale = new Set(sel); }
+    });
+    at(w.showAt, () => {
+      if (run.target !== w.i) settleBeat(list[w.i].midis, tl.early * 1000);
+      run.target = cur = w.i; run.next = null;
+      if (!status[cur]) keyMarks = {};                  // 提早彈的結果留著
+      prompt(); render();
+    });
+  }
+  at(tl.end, finishBeat);
+}
+// 目前的和弦時間到。next、earlyMs：下一個和弦的音，以及多近彈的可以留給它
+function settleBeat(next, earlyMs) {
+  if (cfg.input === 'midi') collector.flush(next, earlyMs);
+  else {
+    const keep = [...sel].filter(m => next?.includes(m) && !beat.stale?.has(m));
+    if (sel.size - keep.length > 1) beatHit(sel);
+    sel = new Set(keep);
+  }
+  status[beat.target] ??= 'late';
+}
+// 彈完一個和弦。快到下一拍時，可能是提早彈的下一個和弦
+function beatHit(notes) {
+  const list = chords(), judge = j => judgeExact(notes, list[j].midis), { target, next } = beat;
+  const done = status[target] === 'ok';
+  const i = next != null && (done || judge(target).verdict !== 'ok' && judge(next).verdict === 'ok') ? next : target;
+  if (status[i] === 'ok') return;                       // 已經彈對了
+  const r = judge(i);
+  status[i] = r.verdict === 'ok' ? 'ok' : 'bad';
+  markKeys(list[i].midis, r);
+  render();
+}
+function finishBeat() {
+  settleBeat();
+  const n = s => status.filter(x => x === s).length, sum = `跟拍結束：對 ${n('ok')}、錯 ${n('bad')}、沒跟上 ${n('late')}`;
+  finishRun('整組都跟上了！可以換平行調，或加快速度。', sum);
+}
+// 一組結束：從頭到尾都對才記「練過」
+function finishRun(cleanMsg, otherMsg) {
+  const done = status, clean = chords().every((_, i) => done[i] === 'ok');
+  if (clean) { (marks[`${keyId()}-${cfg.prog}`] ??= {}).p = 1; save(); }
+  stop(); status = done; cur = 0;
+  msg(clean ? cleanMsg : otherMsg, clean ? 'ok' : 'warn');
+  render();
+}
+// 把彈的結果標在琴鍵上
+function markKeys(midis, r) {
+  keyMarks = {};
+  for (const m of midis) keyMarks[m] = r.missing.includes(m) ? 'miss' : 'good';
+  for (const m of r.extra) keyMarks[m] = 'extra';
+}
+
 /* MIDI 琴：琴自己會發聲，網站不重複出聲 */
 const NO_DEVICE = '找不到 MIDI 琴。請接好 USB 線並開啟琴的電源，接上後會自動繼續。';
 const collector = new Collector({
-  expected: () => chords()[cur].midis,
-  ready: () => running && !locked,
-  onChord: notes => handle(judgeExact(notes, chords()[cur].midis)),
+  expected: () => chords()[aim()].midis,
+  ready: () => running && !locked && (!beat || beat.target >= 0),
+  onChord: played,
 });
 async function connectMidi() {
   if (midi) return;
@@ -236,7 +342,7 @@ async function connectMidi() {
       const active = running && cfg.input === 'midi';
       if (on) {
         if (active) {
-          if (!locked && Object.keys(keyMarks).length) { keyMarks = {}; if (status[cur] === 'bad' && !inExam()) { status[cur] = undefined; render(); } }
+          if (!locked && Object.keys(keyMarks).length) { keyMarks = {}; if (status[cur] === 'bad' && !inExam() && !beat) { status[cur] = undefined; render(); } }
           collector.noteOn(note);
         } else collector.held.add(note);
       } else collector.noteOff(note);
@@ -247,12 +353,14 @@ async function connectMidi() {
       const had = midiNames.length; midiNames = names;
       if (!names.length) { collector.held.clear(); collector.reset(); }
       if (!running || cfg.input !== 'midi' || !midi) return;
+      if (had && !names.length && beat) { stop(); clearRun(); render(); return msg('MIDI 琴斷線了，已停止。接好後再按一次開始。', 'bad'); }
       if (had && !names.length) msg('MIDI 琴斷線了。' + NO_DEVICE, 'bad');
       if (!had && names.length) prompt();
     },
   });
 }
 
+function played(notes) { if (beat) beatHit(notes); else handle(judgeExact(notes, chords()[cur].midis)); }
 function explain(r) {
   if (r.octaveOnly && !r.bassWrong && !r.sopWrong) return '音名對，但有音的八度不對';
   const p = [];
@@ -273,14 +381,11 @@ function handle(r) {
     msg('已記錄');
     return advance(400);
   }
-  keyMarks = {};
+  markKeys(list[cur].midis, r);
   if (ok) {
-    for (const m of list[cur].midis) keyMarks[m] = 'good';
     status[cur] = 'ok'; msg('對了！', 'ok');
     return advance(cfg.input === 'midi' ? 350 : 650);
   }
-  for (const m of list[cur].midis) keyMarks[m] = r.missing.includes(m) ? 'miss' : 'good';
-  for (const m of r.extra) keyMarks[m] = 'extra';
   status[cur] = 'bad'; wrongs++;
   let t = explain(r);
   if (wrongs === 3) { reveal = true; t += '。聽一次正確的聲音'; stepTimer = setTimeout(() => { keyMarks = {}; sel.clear(); playChord(cur); render(); }, 900); }
@@ -293,12 +398,7 @@ function advance(ms) {
     locked = false; sel.clear(); keyMarks = {}; wrongs = 0; reveal = false;
     if (cur + 1 < chords().length) { cur++; prompt(); render(); return; }
     if (inExam()) return finishQuestion();
-    const clean = status.every(s => s === 'ok') && chords().every((_, i) => status[i] === 'ok');
-    if (clean) { (marks[`${keyId()}-${cfg.prog}`] ??= {}).p = 1; save(); }
-    const done = status;
-    stop(); status = done; cur = 0;
-    msg(clean ? '整組完成！可以換平行調再練一次。' : '練完了，有些和弦沒練到或跳過。', clean ? 'ok' : 'warn');
-    render();
+    finishRun('整組完成！可以換平行調再練一次。', '練完了，有些和弦沒練到或跳過。');
   }, ms);
 }
 function skip() {
@@ -313,17 +413,17 @@ $('kbd').addEventListener('pointerdown', e => {
   e.preventDefault();
   const m = +d.dataset.m;
   ready().then(() => audio.play([{ midis: [m], at: 0, dur: 0.9 }]));
-  if (!running || cfg.input !== 'keys' || locked) {
+  if (!running || cfg.input !== 'keys' || locked || beat?.target < 0) {
     d.classList.add('lit'); setTimeout(() => d.classList.remove('lit'), 250);
     return;
   }
-  if (Object.keys(keyMarks).length) { keyMarks = {}; sel.clear(); if (status[cur] === 'bad') status[cur] = undefined; }
+  if (Object.keys(keyMarks).length) { keyMarks = {}; sel.clear(); if (status[cur] === 'bad' && !beat) status[cur] = undefined; }
   sel.has(m) ? sel.delete(m) : sel.add(m);
-  const exp = chords()[cur].midis;
+  const exp = chords()[aim()].midis;
   if (sel.size < exp.length) { paintKeys(); return; }
-  const r = judgeExact(sel, exp);
+  const notes = [...sel];
   sel.clear();
-  handle(r);
+  played(notes);
 });
 $('kbd').addEventListener('contextmenu', e => e.preventDefault());
 
@@ -424,7 +524,7 @@ function setView(v) {
 function change(fn) { stopPlay(); if (running) stop(); clearRun(); fn(); save(); if (view !== 'practice') setView('practice'); else render(); }
 
 for (const g of GROUPS) {
-  const b = h(`<button data-id="${g.id}">${g.title}　${g.sub}</button>`);
+  const b = h(`<button data-id="${g.id}">${g.title}<span class="sub">　${g.sub}</span></button>`);
   b.onclick = () => change(() => { cfg.prog = g.id; });
   $('progs').append(b);
 }
@@ -449,7 +549,9 @@ $('keyClose').onclick = () => $('keyDlg').close();
 $('presets').onclick = e => { const p = e.target.dataset.p; if (p) { Object.assign(cfg.show, PRESETS[p]); save(); render(); } };
 $('toggles').onclick = e => { const t = e.target.dataset.t; if (t) { cfg.show[t] = !cfg.show[t]; save(); render(); } };
 $('sigs').onclick = e => { if ('s' in e.target.dataset) { cfg.useSig = !!e.target.dataset.s; msg(); save(); render(); } };
-$('inputs').onclick = e => { const i = e.target.dataset.i; if (!i || running) return; if (i === 'midi' && !midiSupported()) return msg(NO_MIDI, 'warn'); msg(); cfg.input = i; save(); render(); };
+$('inputs').onclick = e => { const i = e.target.dataset.i; if (!i || running) return; if (i === 'midi' && !midiSupported()) return msg(NO_MIDI, 'warn'); cfg.input = i; paceNote(); save(); render(); };
+$('pace').onclick = e => { const c = e.target.dataset.c; if (c && !running) { cfg.pace = c; paceNote(); save(); render(); } };
+function paceNote() { if (cfg.pace === 'beat' && cfg.input === 'mic') msg(NO_MIC_BEAT, 'warn'); else msg(); }
 $('bpm').oninput = e => { cfg.bpm = +e.target.value; $('bpmOut').textContent = cfg.bpm; save(); };
 $('playAll').onclick = () => playSeq([{ mode: cfg.mode }]);
 $('playSB').onclick = () => playSeq([{ mode: cfg.mode, sb: true }]);

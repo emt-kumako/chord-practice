@@ -77,6 +77,28 @@ export function play(events) {
     busyUntil = Math.max(busyUntil, performance.now() + (e.at + e.dur) * 1000 + 700);
   }
 }
+// 確定聲音已啟動，節拍才排得準
+export async function wake() {
+  const c = getContext();
+  if (c.state !== 'running') await Promise.race([c.resume(), new Promise(ok => setTimeout(ok, 1500))]);
+}
+// 節拍聲。clicks: [{at(秒), accent}]；回傳第 0 秒對應的 performance.now()
+export function tick(clicks) {
+  const lead = 0.15, c = getContext(), t0 = c.currentTime + lead;
+  for (const k of clicks) {
+    const src = c.createOscillator(), g = c.createGain(), at = t0 + k.at;
+    src.frequency.value = k.accent ? 1600 : 1100;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(k.accent ? 0.4 : 0.25, at + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
+    src.connect(g); g.connect(master);
+    src.start(at); src.stop(at + 0.06);
+    const v = { src, g };
+    live.push(v);
+    src.onended = () => { live = live.filter(x => x !== v); };
+  }
+  return performance.now() + lead * 1000;
+}
 export function stopAll() {
   const t = ctx?.currentTime ?? 0;
   for (const v of live) { try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 0.03); v.src.stop(t + 0.2); } catch { /* 已停止 */ } }

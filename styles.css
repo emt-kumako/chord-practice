@@ -1,4 +1,4 @@
-:root{--ink:#1c2733;--mute:#5c6977;--line:#d5dce3;--bg:#eef2f5;--paper:#fff;--blue:#2c5fa3;--blue2:#e3edf9;--ok:#1f8a4c;--bad:#c9352b;--amber:#d98a00;--major:#ffcf70;--indigo:#3b4187;
+:root{--ink:#1c2733;--mute:#5c6977;--line:#d5dce3;--bg:#eef2f5;--paper:#fff;--blue:#2c5fa3;--blue2:#e3edf9;--ok:#1f8a4c;--bad:#c9352b;--amber:#d98a00;--late:#a86b00;--major:#ffcf70;--indigo:#3b4187;
 --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -14,13 +14,12 @@ header{display:flex;gap:12px;align-items:center;justify-content:space-between;pa
 /* 左上角只放裝飾：MIDIWeb 的離開全螢幕按鈕會蓋在這裡 */
 .brand{display:flex;align-items:center;gap:8px;width:100px;flex:none;font-size:14px;font-weight:600;line-height:1.25;color:var(--mute)}.brand img{border-radius:10px}
 /* 大小調：大調杏黃底靛字、小調靛底杏黃字 */
-.keybox{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;padding:0 16px 12px;flex:none}
-#altBtn{justify-self:end}#parBtn{justify-self:start}#keyBtn{grid-column:2}#parBtn{grid-column:3}
-#keyBtn{min-width:260px;min-height:68px;padding:0 24px;border:0;border-radius:18px;font-size:34px;font-weight:700;letter-spacing:.02em;background:var(--major);color:var(--indigo);box-shadow:0 3px 10px #3b41873a}
+/* 放在控制列正中間，不另佔高度，五線譜與琴鍵才不會變小 */
+#keyBtn{min-width:180px;min-height:50px;padding:0 18px;border:0;border-radius:14px;font-size:26px;font-weight:700;letter-spacing:.02em;background:var(--major);color:var(--indigo);box-shadow:0 2px 8px #3b41873a}
 #keyBtn.minor{background:var(--indigo);color:var(--major)}
-#keyBtn::after{content:"";display:inline-block;width:10px;height:10px;margin-left:16px;border:solid currentColor;border-width:0 3px 3px 0;transform:translateY(-6px) rotate(45deg)}
+#keyBtn::after{content:"";display:inline-block;width:9px;height:9px;margin-left:12px;border:solid currentColor;border-width:0 3px 3px 0;transform:translateY(-6px) rotate(45deg)}
 #keyBtn:disabled{opacity:1}#keyBtn:disabled::after{display:none}
-#parBtn{min-height:54px;padding:0 20px;border:2px solid var(--major);border-radius:14px;font-size:20px;font-weight:600;color:var(--indigo)}
+#parBtn{padding:0 12px;border:2px solid var(--major);font-weight:600;color:var(--indigo)}
 #parBtn.minor{border-color:var(--indigo)}
 #progs{display:flex;gap:8px}
 .on{background:var(--blue)!important;color:#fff;border-color:var(--blue)!important}
@@ -37,13 +36,15 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #score text{text-anchor:middle;fill:var(--ink);stroke:none;font-family:"Times New Roman",Times,serif}
 #score .deg{font-size:24px}.hat{fill:none;stroke:var(--ink);stroke-width:1.8}
 #score .rom{font-size:30px}#score .fig{font-size:17px;text-anchor:start}
-.dot{fill:#f4f7fa;stroke:#b8c4d0;stroke-width:2}.dot.ok{fill:#dff3e6;stroke:var(--ok)}.dot.bad{fill:#fbe3e1;stroke:var(--bad)}.dot.done{fill:var(--blue2);stroke:var(--blue)}
+.dot{fill:#f4f7fa;stroke:#b8c4d0;stroke-width:2}.dot.ok{fill:#dff3e6;stroke:var(--ok)}.dot.bad{fill:#fbe3e1;stroke:var(--bad)}.dot.late{fill:#fdf0d5;stroke:var(--late)}.badge circle{fill:var(--late);stroke:none}.badge.ok circle{fill:var(--ok)}.badge.bad circle{fill:var(--bad)}#score .badge text{font:700 14px -apple-system,sans-serif;fill:#fff}
+.dot.done{fill:var(--blue2);stroke:var(--blue)}
 #score .sec{font-size:22px;text-anchor:start;fill:var(--blue)}
 #score .dot-n{font:600 26px -apple-system,sans-serif;fill:var(--mute)}
-#msg{min-height:40px;padding:7px 16px;text-align:center;font-size:18px;font-weight:600}
+#msg{min-height:34px;padding:4px 16px;text-align:center;font-size:18px;font-weight:600}
 #msg.ok{color:var(--ok)}#msg.bad{color:var(--bad)}#msg.warn{color:#9a6200}
-.controls{justify-content:space-between;padding:0 16px 10px}
-.bpm{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute)}.bpm input{width:110px;height:44px}.bpm output{min-width:2em;font-variant-numeric:tabular-nums}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 12px;padding:0 16px 10px;flex:none}
+.side{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}.side .grp{flex-wrap:nowrap}#altBtn{padding:0 8px;font-size:15px}#goGrp{margin-left:auto}
+.bpm{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute)}.bpm input{width:80px;height:44px}.bpm output{min-width:2em;font-variant-numeric:tabular-nums}
 #meter{width:90px;height:12px;background:#dbe2e9;border-radius:6px;overflow:hidden}#meter i{display:block;height:100%;width:100%;background:var(--ok);transform-origin:left;transform:scaleX(0)}
 #kbd{position:relative;height:27vh;min-height:150px;max-height:270px;background:#222c36;padding:8px 0 0;touch-action:none;flex:none;margin-bottom:var(--sb)}
 .k{position:absolute;top:8px;touch-action:none;border-radius:0 0 7px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding-bottom:10px;font-size:14px;cursor:pointer}
@@ -74,5 +75,57 @@ dialog{border:0;border-radius:16px;padding:18px;width:min(720px,94vw);color:inhe
 .dlg-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:20px}
 #keyList{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kp{display:flex;gap:4px}.kp button{flex:1;font-size:24px;font-weight:600;padding:0 4px;min-height:64px;color:var(--indigo);background:#fff3d8;border-color:#ffe0a0}.kp button.minor{background:#e8e9f6;border-color:#c9cce8}
 .kp button.on{background:var(--major)!important;border-color:var(--major)!important;color:var(--indigo)}.kp button.minor.on{background:var(--indigo)!important;border-color:var(--indigo)!important;color:var(--major)}
-@media(max-width:700px){.brand{display:none}#keyList{grid-template-columns:repeat(2,1fr)}header{gap:8px}.keybox{gap:8px;padding:0 8px 10px}#keyBtn{min-width:150px;font-size:24px;padding:0 12px}#parBtn,#altBtn{font-size:14px;padding:0 8px;white-space:normal}#progs{overflow-x:auto;max-width:100%}body{overflow:auto}html{overflow:auto}#stage{min-height:900px}#kbd{overflow-x:auto}}
-@media(max-height:820px) and (min-width:701px){header{padding:6px 12px}.viewbar{padding:5px 16px}.controls{padding-bottom:6px}#msg{min-height:34px;padding:4px}#keyBtn{min-height:56px;font-size:28px}.keybox{padding-bottom:8px}}
+/* 直放：上方列只剩一行，省下的高度給調性選擇 */
+@media(max-width:1250px){.side{display:contents}.controls{grid-template-columns:1fr auto 1fr}#playGrp{grid-column:1/-1;grid-row:1;justify-self:start}#goGrp{grid-column:1/-1;grid-row:1;justify-self:end}#altBtn{grid-column:1;grid-row:2;justify-self:end}#keyBtn{grid-column:2;grid-row:2}#parBtn{grid-column:3;grid-row:2;justify-self:start}}
+@media(max-height:820px) and (min-width:701px){header{padding:6px 12px}.viewbar{padding:5px 16px}.controls{padding-bottom:6px}#msg{min-height:32px;padding:3px 16px}#keyBtn{min-height:46px}}
+/* 窄的 iPad 直放：一列放不下播放和作答，分成兩列 */
+@media(min-width:701px) and (max-width:900px) and (min-height:501px){#goGrp{grid-row:3;justify-self:center;margin:0}}
+
+/* ---------- 手機：整頁上下捲，琴鍵固定在最下面，譜自己左右滑 ---------- */
+@media(max-width:700px),(max-height:500px){
+html,body{height:auto;overflow:visible;overflow-x:clip}
+body{min-height:100dvh}
+main{flex:1 0 auto}
+.brand,#progs .sub{display:none}
+header{flex-wrap:nowrap;gap:6px;padding:6px 8px}
+#progs,#tabs{flex:1 1 0}#progs{gap:4px}#progs button,#tabs button{flex:1;padding:0;font-size:15px}
+#score{flex:none;height:240px;min-height:0;margin:6px 8px 0;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scroll-margin-top:6px}
+#score svg{flex:none;height:236px;width:722px}
+.in-exam #score{height:180px}
+#msg{font-size:16px;padding:4px 8px}
+#examBar{flex-wrap:wrap;gap:6px;font-size:17px;padding:6px 8px}#examBar span{flex:1 1 100%}
+.controls{gap:8px;padding:0 8px 8px}
+#keyBtn{min-width:136px;padding:0 10px;font-size:23px}
+#parBtn,#altBtn{padding:0 8px;font-size:14px}
+#altBtn,#keyBtn,#parBtn{grid-row:1}
+#goGrp{grid-column:1/-1;grid-row:2;justify-self:stretch;margin:0;justify-content:space-between}
+#playGrp{grid-column:1/-1;grid-row:3;justify-self:stretch;flex-wrap:wrap;gap:8px}#playGrp>button{flex:1;padding:0 8px}.bpm,.bpm input{flex:1}
+.running #playGrp{display:none}
+#inputs button{padding:0 8px;font-size:15px}
+#goBtn{min-width:96px;padding:0 10px}
+/* 較少更動的設定移到控制列下面 */
+#viewbar{order:1;padding:0 8px 10px;gap:8px}#kbd{order:2}
+.viewbar button{padding:0 10px;font-size:15px}.viewbar .chips{gap:6px}.viewbar .chips button{padding:0 9px}
+#kbd{position:sticky;bottom:var(--sb);z-index:5;height:auto;min-height:0;max-height:none;padding:0;box-shadow:0 40px 0 #222c36}
+.krow{position:relative;height:92px}.krow .k{top:0;padding-bottom:6px;font-size:13px}.krow .k.b{font-size:10px}
+.klabel{height:17px;font-size:11px;line-height:17px;color:#b9c4cf;padding-left:8px}
+#panel{padding:12px 8px calc(24px + var(--sb));overflow:visible;align-items:stretch}
+.card{padding:16px}
+td button{min-height:44px}th:first-child{width:92px}th.kn{font-size:15px;padding-right:4px}.legend{flex-wrap:wrap;gap:6px 14px}
+.res{grid-template-columns:1fr auto}.res>:nth-child(4n+1),.res>:nth-child(4n+2){grid-column:1/-1}.res .m{letter-spacing:1px}
+#keyList{grid-template-columns:repeat(2,1fr);gap:8px}.kp button{min-height:48px;font-size:20px}dialog{padding:12px;max-height:94dvh;overflow:auto}
+}
+/* 矮的手機直放（例如瀏覽器網址列佔掉一截）：琴鍵和譜各縮一點，停止鍵才不會被蓋住 */
+@media(max-width:700px) and (max-height:640px){.krow{height:72px}#score{height:206px}#score svg{height:202px;width:618px}.in-exam #score{height:120px}#keyBtn{min-height:44px}.controls{gap:6px}}
+/* 手機橫放：琴鍵夠寬，一排就好；練習時控制列貼在琴鍵上方 */
+@media(max-height:500px){
+:root{--kbd:112px}
+#score{height:max(150px,calc(100dvh - var(--sb) - var(--kbd) - 100px))}#score svg{height:calc(100% - 2px);width:auto;margin:0 auto}
+.in-exam #score{height:max(110px,calc(100dvh - var(--sb) - var(--kbd) - 160px))}.in-exam #score svg{height:200px}
+#msg{min-height:28px;padding:2px 8px;font-size:15px}
+.controls{display:flex;flex-wrap:wrap;justify-content:flex-start;padding:4px 8px}
+#keyBtn{order:1;min-height:44px;font-size:21px}#parBtn{order:2}#goGrp{order:3}#altBtn{order:4}#playGrp{order:5}
+.running .controls{position:sticky;bottom:calc(var(--kbd) + var(--sb));z-index:4;background:var(--bg)}
+#kbd{height:var(--kbd);padding-top:6px}.k{top:6px;padding-bottom:6px}
+#keyList{grid-template-columns:repeat(4,1fr)}.kp button{min-height:44px}
+}
