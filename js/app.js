@@ -1,8 +1,8 @@
-import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=5';
-import * as audio from './audio.js?v=5';
-import { Mic } from './mic.js?v=5';
-import { drawScore } from './score.js?v=5';
-import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=5';
+import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=7';
+import * as audio from './audio.js?v=7';
+import { Mic } from './mic.js?v=7';
+import { drawScore } from './score.js?v=7';
+import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=7';
 
 const $ = id => document.getElementById(id);
 const PRESETS = {
@@ -58,10 +58,11 @@ function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   const key = curKey(), par = getKey(cfg.pair, key.isMajor ? 'm' : 'M', !!cfg.alt[`${cfg.pair}-${key.isMajor ? 'm' : 'M'}`]);
   $('keyBtn').textContent = key.label;
+  $('keyBtn').classList.toggle('minor', !key.isMajor); $('parBtn').classList.toggle('minor', !par.isMajor);
   $('parBtn').textContent = `⇄ ${par.text} ${par.isMajor ? '大調' : '小調'}`;
   $('altBtn').hidden = !key.hasAlt || inExam();
   if (key.hasAlt) $('altBtn').textContent = `換寫法：${getKey(key.pair, key.mode, !cfg.alt[`${key.pair}-${key.mode}`]).text}`;
-  for (const id of ['keyBtn', 'parBtn']) $(id).disabled = inExam();
+  $('keyBtn').disabled = inExam(); $('parBtn').hidden = inExam();
   $('progs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.id === cfg.prog); b.disabled = inExam(); });
   if (!onStage) return;
 
@@ -435,6 +436,7 @@ $('keyBtn').onclick = () => {
     const d = h('<div class="kp"></div>');
     for (const m of ['M', 'm']) {
       const k = getKey(p, m, !!cfg.alt[`${p}-${m}`]), b = h(`<button aria-label="${k.label}">${k.text}</button>`);
+      b.classList.toggle('minor', m === 'm');
       b.classList.toggle('on', p === cfg.pair && m === cfg.mode);
       b.onclick = () => { $('keyDlg').close(); change(() => { cfg.pair = p; cfg.mode = m; }); };
       d.append(b);

@@ -1,6 +1,6 @@
 // 麥克風：偵測到彈下和弦 → 等聲音穩定 → 交給 judge 判定。
-import { getContext, setSession, isPlaying } from './audio.js?v=5';
-import { judge, N } from './detect.js?v=5';
+import { getContext, setSession, isPlaying } from './audio.js?v=7';
+import { judge, N } from './detect.js?v=7';
 
 export class Mic {
   constructor({ expected, onResult, onLevel, onState }) { Object.assign(this, { expected, onResult, onLevel, onState }); }

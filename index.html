@@ -11,17 +11,13 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" integrity="sha384-hTp5EB4x3B2hpyg2cOUxiLQjsEiWr0zbn6ABKZvaJm4hMThks7+F9ruInnkC3Vse" crossorigin="anonymous"></script>
-<script type="module" src="js/app.js?v=5"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </head>
 <body>
 <header>
-  <div class="keybox">
-    <button id="keyBtn" class="keyname" aria-haspopup="dialog"></button>
-    <button id="parBtn" title="切換平行調"></button>
-    <button id="altBtn"></button>
-  </div>
+  <div class="brand" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="44" height="44"><span>和弦<br>練習</span></div>
   <nav id="progs" aria-label="題目"></nav>
   <nav id="tabs" class="seg" aria-label="模式">
     <button data-view="practice">練習</button><button data-view="exam">模擬考</button><button data-view="grid">熟練度</button>
@@ -50,6 +46,11 @@
       <button id="skipBtn" hidden>跳過</button>
       <button id="goBtn" class="primary">開始練習</button>
     </div>
+  </div>
+  <div class="keybox">
+    <button id="altBtn"></button>
+    <button id="keyBtn" aria-haspopup="dialog"></button>
+    <button id="parBtn" title="切換平行調"></button>
   </div>
   <div id="kbd" aria-label="鋼琴鍵盤"></div>
 </main>
