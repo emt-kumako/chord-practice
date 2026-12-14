@@ -157,7 +157,7 @@ test('提示模式：往上或往下移八度都算對，中途換方向算錯',
   await turn(page, 2);
 }));
 
-test('提示模式也能跟拍子', () => withPage(browser, {}, async page => {
+test.skip('提示模式也能跟拍子（跟拍子暫時移除）', () => withPage(browser, {}, async page => {
   await page.click('#presets [data-p=hint]');
   await chooseKey(page, 'D 大調');
   await page.click('#pace [data-c=beat]');
@@ -165,6 +165,18 @@ test('提示模式也能跟拍子', () => withPage(browser, {}, async page => {
   await startMidi(page);
   for (const [i, chord] of chords.entries()) { await turn(page, i); await strike(page, chord); }
   await page.untilMessage(/整組都跟上了.*非常熟練/);
+}));
+
+test('沒有跟拍子：看不到拍子選項，之前選過跟拍子的也改成等我彈對', () => withPage(browser, { seed: { user: '測試', cfg: { pace: 'beat', input: 'midi' } } }, async page => {
+  assert.equal(await page.see(() => document.querySelector('#pace').getClientRects().length), 0);
+  await page.click('#goBtn');
+  await turn(page, 0);
+  await strike(page, C_MAJOR_G1[0].map(m => m + 1));
+  await page.untilMessage(/不對|多了|少了/);
+  await new Promise(ok => setTimeout(ok, 1500));
+  assert.doesNotMatch(await page.message(), /第 2 \/|預備/, '彈錯不會自己往下走');
+  await strike(page, C_MAJOR_G1[0]);
+  await page.untilMessage(/對了/);
 }));
 
 test('提示模式：錯 3 次之前不標出該彈哪個鍵', () => withPage(browser, {}, async page => {

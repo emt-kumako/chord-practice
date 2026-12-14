@@ -31,7 +31,7 @@ test('彈到一半斷線，接回來從同一個和弦繼續', () => withPage(br
   await turn(page, 2);
 }));
 
-test('跟拍子時斷線會停下來', () => withPage(browser, {}, async page => {
+test.skip('跟拍子時斷線會停下來（跟拍子暫時移除）', () => withPage(browser, {}, async page => {
   await page.click('#inputs [data-i=midi]');
   await page.click('#pace [data-c=beat]');
   await page.click('#goBtn');

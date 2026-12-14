@@ -21,10 +21,13 @@ async function question(page, n) {
   const [key, group] = await page.see(() => [document.querySelector('#keyBtn').textContent, document.querySelector('#progs .on').textContent.slice(0, 3)]);
   return { key, group, chords: answer(key, group) };
 }
-async function play(page, chords, wrongAt = -1) {
+const semitone = chord => chord.map((n, k) => (k === 2 ? n + 1 : n));
+// wrong：{ 第幾個和弦: [先彈錯的幾次] }。彈錯不會前進，要再彈對
+async function play(page, chords, wrong = {}) {
   for (const [i, chord] of chords.entries()) {
     await turn(page, i);
-    await strike(page, i === wrongAt ? chord.map((n, k) => (k === 2 ? n + 1 : n)) : chord);
+    for (const w of wrong[i] || []) { await strike(page, w); await page.untilMessage(/有錯誤/); }
+    await strike(page, chord);
   }
 }
 
@@ -33,7 +36,7 @@ test('成績分三級，熟練度一致；放棄算再加強，提早結束那�
   const q1 = await question(page, 1);
   await play(page, q1.chords);
   const q2 = await question(page, 2);
-  await play(page, q2.chords, 1);
+  await play(page, q2.chords, { 1: [semitone(q2.chords[1])] });
   const q3 = await question(page, 3);
   await page.click('#quitQ');
   const q4 = await question(page, 4);
@@ -55,6 +58,20 @@ test('成績分三級，熟練度一致；放棄算再加強，提早結束那�
   assert.equal(await exam(q3), '再加強');
   assert.equal(await exam(q4), '還沒練');
   assert.equal(await mastery(page, `${q1.key} ${q1.group}`, '練習'), '還沒練');
+}));
+
+test('彈錯要重彈到全對才前進，錯音累加；考完才列出錯在哪個和弦、哪個音', () => withPage(browser, {}, async page => {
+  await beginExam(page);
+  const q = await question(page, 1), bad = semitone(q.chords[1]);
+  await play(page, q.chords, { 1: [bad, bad] });
+  await question(page, 2);
+  await page.click('#quitX');
+  const rows = (await page.see(() => document.querySelector('#panel').innerText)).split('\n'), at = rows.indexOf(q.key);
+  assert.equal(rows[at + 1].replace(/[^✓✗]/g, ''), '✓✗' + '✓'.repeat(q.chords.length - 2));
+  assert.ok(rows[at + 1].includes('錯 2 顆音：熟練'), rows[at + 1]);
+  const why = rows.slice(at + 1, at + 4).join('/');
+  assert.match(why, /第 2 個和弦：多彈 \S+，漏彈 \S+（2 次）/, why);
+  assert.doesNotMatch(why, /第 1 個和弦|第 3 個和弦/);
 }));
 
 test('譜固定是 C 大調，只有調名會變', () => withPage(browser, {}, async page => {
@@ -82,7 +99,7 @@ test('整組往另一個方向移八度也算對；中途換方向算錯', () =>
   const q1 = await question(page, 1);
   await play(page, otherWay(q1.key, q1.chords));
   const q2 = await question(page, 2), other = otherWay(q2.key, q2.chords);
-  await play(page, q2.chords.map((c, i) => (i === 2 ? other[i] : c)));
+  await play(page, q2.chords, { 2: [other[2]] });
   await question(page, 3);
   await page.click('#quitX');
   const rows = (await page.see(() => document.querySelector('#panel').innerText)).split('\n');
@@ -118,8 +135,16 @@ test('考試中看不到琴鍵答案和對錯，也不能換題換調；五線�
   assert.ok(size[0] >= 523, `五線譜區 ${size[0]}`);
   assert.equal(size[1], 270);
   await page.press(chords[0].map((n, k) => (k === 2 ? n + 1 : n)));
-  await page.untilMessage(/已記錄/);                     // 彈錯也不說
+  await page.untilMessage(/有錯誤/);                     // 只說有錯，不說錯在哪
+  assert.doesNotMatch(await page.message(), /多|少|低音|高音|八度|[A-G]/);
   assert.deepEqual(await marksOn(page, chords[0]), ['', '', '', '']);
+  await page.release(chords[0].map((n, k) => (k === 2 ? n + 1 : n)));
+  await new Promise(ok => setTimeout(ok, 1000));
+  assert.match(await page.message(), /有錯誤|第 1 \/ /, '彈錯不會前進');
+  await page.press(chords[0]);
+  await page.untilMessage(/全對/);
+  assert.deepEqual(await marksOn(page, chords[0]), ['', '', '', '']);
+  await page.release(chords[0]);
   await turn(page, 1);
   assert.deepEqual(await seen(), hidden);
   assert.equal(await page.see(() => document.querySelector('#keyBtn').textContent), key);
@@ -131,14 +156,15 @@ for (const at of ['中間', '最後']) test(`剛記錄${at}的和弦就暫停，
   await play(page, q.chords.slice(0, stopAt));
   await turn(page, stopAt);
   await page.press(q.chords[stopAt]);
-  await page.untilMessage(/已記錄/);
+  await page.untilMessage(/全對/);
   await page.click('#goBtn');
   await page.release(q.chords[stopAt]);
   await page.click('#goBtn');
-  if (at === '中間') for (let i = 1; i < n; i++) {
+  if (at === '中間') { for (let i = 1; i < n; i++) {
     await turn(page, i);
-    await strike(page, i === 2 ? q.chords[i].map((m, k) => (k === 2 ? m + 1 : m)) : q.chords[i]);
-  }
+    if (i === 2) { await strike(page, semitone(q.chords[i])); await page.untilMessage(/有錯誤/); }
+    await strike(page, q.chords[i]);
+  } }
   await question(page, 2);
   await page.click('#quitX');
   const marks = (await page.see(() => document.querySelector('#panel .res').innerText)).replace(/[^✓✗]/g, '');

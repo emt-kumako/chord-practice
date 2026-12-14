@@ -1,4 +1,6 @@
-import test, { before, after } from 'node:test';
+import base, { before, after } from 'node:test';
+// 跟拍子暫時移除：測試先保留，重新開放時把這行改回 const test = base
+const test = (name, fn) => base.skip(name + '（跟拍子暫時移除）', fn);
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { launch } from './harness.mjs';

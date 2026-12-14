@@ -1,10 +1,10 @@
-import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=21';
-import * as audio from './audio.js?v=21';
-import { Mic } from './mic.js?v=21';
-import { drawScore } from './score.js?v=21';
-import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=21';
-import { timeline } from './beat.js?v=21';
-import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=21';
+import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=23';
+import * as audio from './audio.js?v=23';
+import { Mic } from './mic.js?v=23';
+import { drawScore } from './score.js?v=23';
+import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=23';
+import { timeline } from './beat.js?v=23';
+import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=23';
 
 const $ = id => document.getElementById(id);
 const PRESETS = {
@@ -31,7 +31,8 @@ function migrate(old) {
   }
   return out;
 }
-Object.assign(cfg, { pair: 0, mode: 'M', prog: 'g1' });             // 打開時一律先顯示第一組、C 大調
+// 打開時一律先顯示第一組、C 大調。跟拍子暫時移除：選項藏起來，一律等我彈對
+Object.assign(cfg, { pair: 0, mode: 'M', prog: 'g1', pace: 'wait' });
 // marks 是現在這個人的紀錄，others 是這台裝置上其他人的：名字 → 紀錄
 let user = saved.user || '';
 const others = new Map(saved.others || []);
@@ -101,7 +102,7 @@ function render() {
   for (const b of document.querySelectorAll('#pace button')) { b.classList.toggle('on', b.dataset.c === cfg.pace); b.disabled = running; }
   $('bpm').disabled = !!beat;
   // 作答中不能換，收起來讓出空間；考試作答過就不能換，免得一題混用兩種
-  $('inputs').hidden = running || (inExam() && exam.res.length + exam.cur.length > 0);
+  $('inputs').hidden = running || (inExam() && exam.res.length + exam.cur.length + exam.passed > 0);
   $('goBtn').textContent = running ? (inExam() ? '暫停' : '停止') : inExam() ? '開始作答' : '開始練習';
   $('goBtn').classList.toggle('stop', running);
   $('skipBtn').hidden = !running || inExam() || onBeat();
@@ -232,7 +233,7 @@ function prompt() {
 async function start() {
   stopPlay();
   if (onBeat() && cfg.input === 'mic') return msg(NO_MIC_BEAT, 'warn');
-  if (inExam() && exam.cur.length > cur) {              // 上次剛記錄完就暫停，這個和弦不用再彈
+  if (inExam() && exam.passed > cur) {                  // 上次剛彈對就暫停，這個和弦不用再彈
     if (cur + 1 < chords().length) cur++;
     else { finishQuestion(); if (!inExam()) return; }
   }
@@ -408,15 +409,24 @@ function explain(r, ans) {
   else if (inner.length) p.push('有音沒彈到');
   return p.join('，') || '再試一次';
 }
+// 考完列出的錯誤：只寫音名，同名的音同時多彈又漏彈就是八度不對
+function describe(r) {
+  const ex = [...new Set(r.extra.map(nameOf))], mi = [...new Set(r.missing.map(nameOf))], oct = ex.filter(n => mi.includes(n)), p = [];
+  if (ex.length > oct.length) p.push(`多彈 ${ex.filter(n => !oct.includes(n)).join('、')}`);
+  if (mi.length > oct.length) p.push(`漏彈 ${mi.filter(n => !oct.includes(n)).join('、')}`);
+  if (oct.length) p.push(`${oct.join('、')} 八度不對`);
+  return p.join('，') || '有錯誤';
+}
 function handle(r) {
   if (r.verdict === 'unclear') { msg('沒聽清楚，請再彈一次', 'warn'); return; }
   const list = chords(), ok = r.verdict === 'ok';
-  if (inExam()) {
-    exam.cur.push(wrongNotes(r));
+  if (inExam()) {                                       // 只說全對或有錯，錯在哪考完才看
     lockDir(r, cur);
-    status[cur] = 'done';
-    msg('已記錄');
-    return advance(400);
+    if (ok) { exam.passed = cur + 1; status[cur] = 'done'; msg('全對', 'ok'); return advance(400); }
+    exam.cur[cur] = (exam.cur[cur] ?? 0) + wrongNotes(r);
+    (exam.why[cur] ??= []).push(describe(r));
+    msg('有錯誤，請再彈一次', 'bad');
+    return render();
   }
   lockDir(r, cur);
   const ans = r.target || answer(cur);
@@ -473,7 +483,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
 
 function showExamSetup() {
-  const c = h(`<div class="card"><h2>模擬考</h2><div>譜固定是 C 大調，請移到題目指定的調彈，往上或往下移都可以。每個和弦一次機會，彈錯也繼續，考完才看對錯；沒聽清楚可以重彈。</div>
+  const c = h(`<div class="card"><h2>模擬考</h2><div>譜固定是 C 大調，請移到題目指定的調彈，往上或往下移都可以。每個和弦都要彈到全對才前進，作答時只會說「全對」或「有錯誤」，考完才看錯在哪裡；沒聽清楚可以重彈。</div>
     <h3>範圍（可複選）</h3><div class="row" id="xg">${GROUPS.map(g => `<button data-g="${g.id}">${g.title}　${g.sub}</button>`).join('')}</div>
     <h3>題數</h3><div class="row" id="xn">${[6, 12, 24].map(n => `<button data-n="${n}">${n === 24 ? '全部 24 調' : n + ' 題'}</button>`).join('')}</div>
     <h3>作答方式</h3><div class="row" id="xi"><button data-i="mic">🎤 真琴</button><button data-i="midi">🎹 MIDI</button><button data-i="keys">👆 螢幕琴鍵</button></div><div id="xmsg" style="color:var(--bad);margin-top:8px"></div>
@@ -501,7 +511,7 @@ function beginExam() {
   const bag = [];
   while (bag.length < cfg.examN) bag.push(...shuffle([...progs]));
   const list = shuffle(keys).slice(0, cfg.examN).map(([pair, mode], i) => ({ pair, mode, prog: bag[i].id }));
-  exam = { list, i: 0, res: [], cur: [], t0: 0, finished: false, back: { pair: cfg.pair, mode: cfg.mode, prog: cfg.prog } };
+  exam = { list, i: 0, res: [], cur: [], why: [], passed: 0, t0: 0, finished: false, back: { pair: cfg.pair, mode: cfg.mode, prog: cfg.prog } };
   $('examBar').replaceChildren(h('<span></span>'), h('<b class="ask"></b>'), h('<button id="quitQ">放棄這題</button>'), h('<button id="quitX" style="margin-left:0">結束考試</button>'));
   $('quitQ').onclick = () => { if (locked) return; collector.reset(); mic?.reset(); finishQuestion(); };
   $('quitX').onclick = () => endExam();
@@ -511,14 +521,15 @@ function beginExam() {
 function loadQuestion() {
   const q = exam.list[exam.i];
   Object.assign(cfg, { pair: q.pair, mode: q.mode, prog: q.prog });
-  exam.cur = []; exam.t0 = 0;
+  exam.cur = []; exam.why = []; exam.passed = 0; exam.t0 = 0;
   clearRun();
   render();
 }
 function finishQuestion() {
   const q = exam.list[exam.i], n = chords().length;
-  const wrong = Array.from({ length: n }, (_, i) => exam.cur[i] ?? WHOLE), rec = record(wrong.reduce((a, b) => a + b));
-  exam.res.push({ ...q, wrong, rec, sec: exam.t0 ? (performance.now() - exam.t0) / 1000 : 0 });
+  // 每次彈錯都累加；放棄時還沒彈對的和弦，每個再加 4 顆
+  const wrong = Array.from({ length: n }, (_, i) => (exam.cur[i] ?? 0) + (i < exam.passed ? 0 : WHOLE)), rec = record(wrong.reduce((a, b) => a + b));
+  exam.res.push({ ...q, wrong, rec, why: exam.why, sec: exam.t0 ? (performance.now() - exam.t0) / 1000 : 0 });
   (marks[`${q.pair}-${q.mode}-${q.prog}`] ??= {}).e = rec;
   save();
   if (++exam.i >= exam.list.length) { exam.i--; return endExam(); }
@@ -538,7 +549,13 @@ function endExam() {
     const pr = PROGS.find(p => p.id === r.prog), k = getKey(r.pair, r.mode, !!cfg.alt[`${r.pair}-${r.mode}`]);
     const go = h('<button>看譜練習</button>');
     go.onclick = () => jump(r.pair, r.mode, r.prog);
-    c.querySelector('.res').append(h(`<b style="color:var(--${LEVELS[levelOf(r.rec)].color})">${k.label}</b>`), h(`<span>${pr.title} <span class="m">${r.wrong.map((v, i) => (i && pr.chords[i].start ? '｜' : '') + (v ? '✗' : '✓')).join('')}</span> ${countText(r.rec)}</span>`), h(`<span>${r.sec.toFixed(0)} 秒</span>`), go);
+    const why = r.why.map((list, i) => {
+      if (!list) return '';
+      const n = new Map();
+      for (const t of list) n.set(t, (n.get(t) || 0) + 1);
+      return `<div>第 ${i + 1} 個和弦：${[...n].map(([t, k]) => t + (k > 1 ? `（${k} 次）` : '')).join('；')}</div>`;
+    }).join('');
+    c.querySelector('.res').append(h(`<b style="color:var(--${LEVELS[levelOf(r.rec)].color})">${k.label}</b>`), h(`<span>${pr.title} <span class="m">${r.wrong.map((v, i) => (i && pr.chords[i].start ? '｜' : '') + (v ? '✗' : '✓')).join('')}</span> ${countText(r.rec)}${why && `<span class="why">${why}</span>`}</span>`), h(`<span>${r.sec.toFixed(0)} 秒</span>`), go);
   }
   c.querySelector('.primary').onclick = showExamSetup;
   $('panel').replaceChildren(c);
