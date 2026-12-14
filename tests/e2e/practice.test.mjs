@@ -119,18 +119,27 @@ test('錯音累加：重彈的也算，等級看最近一次', () => withPage(br
   assert.equal(await mastery(page, 'C 大調 第一組', '模擬考'), '還沒練');
 }));
 
-test('提示模式：三大組都只看 C 大調的譜、羅馬數字和音級', () => withPage(browser, {}, async page => {
+test('提示模式：大調都看 C 大調、小調都看 c 小調的譜，一律用臨時記號', () => withPage(browser, {}, async page => {
   assert.deepEqual(await page.see(() => [...document.querySelectorAll('#presets button')].map(b => b.textContent)), ['學習', '提示']);
   for (const id of ['g1', 'g2', 'g3']) {
     await page.click(`#progs [data-id=${id}]`);
-    await chooseKey(page, 'C 大調');
     await page.click('#presets [data-p=learn]');
-    const c = [await drawing(page), await romans(page), await degrees(page)];
-    assert.ok(c.every(Boolean));
-    await page.click('#presets [data-p=hint]');
-    for (const key of ['C 大調', 'f♯ 小調', 'A♭ 大調']) {
+    await page.click('#sigs [data-s=""]');
+    const ref = {};
+    for (const key of ['C 大調', 'c 小調']) {
       await chooseKey(page, key);
-      assert.deepEqual([await drawing(page), await romans(page), await degrees(page)], c, `${id} ${key}`);
+      ref[key] = [await drawing(page), await romans(page), await degrees(page)];
+      assert.ok(ref[key].every(Boolean));
+    }
+    assert.notEqual(ref['C 大調'][0], ref['c 小調'][0]);
+    await page.click('#sigs [data-s="1"]');                 // 選了調號也不影響提示模式
+    await chooseKey(page, 'c 小調');
+    assert.notEqual(await drawing(page), ref['c 小調'][0], 'c 小調用調號時譜本來不同');
+    await page.click('#presets [data-p=hint]');
+    for (const key of ['C 大調', 'c 小調', 'f♯ 小調', 'A♭ 大調', 'e♭ 小調']) {
+      await chooseKey(page, key);
+      const want = ref[key.includes('大調') ? 'C 大調' : 'c 小調'];
+      assert.deepEqual([await drawing(page), await romans(page), await degrees(page)], want, `${id} ${key}`);
       assert.deepEqual(await answersOn(page), [], '不顯示琴鍵答案');
     }
   }

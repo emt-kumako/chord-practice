@@ -1,10 +1,10 @@
-import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=23';
-import * as audio from './audio.js?v=23';
-import { Mic } from './mic.js?v=23';
-import { drawScore } from './score.js?v=23';
-import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=23';
-import { timeline } from './beat.js?v=23';
-import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=23';
+import { GROUPS, PROGS, PAIRS, getKey, realize, noteName } from './theory.js?v=24';
+import * as audio from './audio.js?v=24';
+import { Mic } from './mic.js?v=24';
+import { drawScore } from './score.js?v=24';
+import { midiSupported, connect, judgeExact, Collector } from './midi.js?v=24';
+import { timeline } from './beat.js?v=24';
+import { wrongNotes, WHOLE, closest, LEVELS, levelOf, upgrade } from './grade.js?v=24';
 
 const $ = id => document.getElementById(id);
 const PRESETS = {
@@ -54,8 +54,8 @@ const curKey = () => { const m = override || cfg.mode; return getKey(cfg.pair, m
 const curProg = () => PROGS.find(p => p.id === cfg.prog) || PROGS[0];
 const chords = () => realize(curProg(), curKey());
 const inExam = () => !!exam && !exam.finished;
-const C_MAJOR = getKey(0, 'M'), EXAM_SHOW = PRESETS.hint;
-const inC = () => visible().inC;                          // 譜固定是 C 大調，學生自己移調
+const EXAM_SHOW = PRESETS.hint;
+const inC = () => visible().inC;                          // 譜固定是 C 大調或 c 小調（臨時記號），學生自己移調
 // 第 i 個和弦可以接受的彈法。移調時往下、往上移八度都可以，彈對一個和弦後就固定方向（真琴聽不準八度，不固定）
 function targets(i) {
   const m = chords()[i].midis;
@@ -97,7 +97,7 @@ function render() {
   const v = visible();
   for (const b of document.querySelectorAll('#toggles button')) { const on = !!cfg.show[b.dataset.t]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   for (const b of document.querySelectorAll('#presets button')) b.classList.toggle('on', PRESETS[b.dataset.p].inC === cfg.show.inC);
-  for (const b of document.querySelectorAll('#sigs button')) b.classList.toggle('on', !!b.dataset.s === cfg.useSig);
+  for (const b of document.querySelectorAll('#sigs button')) { b.classList.toggle('on', !!b.dataset.s === (cfg.useSig && !inC())); b.disabled = inC(); }
   for (const b of document.querySelectorAll('#inputs button')) { b.classList.toggle('on', b.dataset.i === cfg.input); b.disabled = running; }
   for (const b of document.querySelectorAll('#pace button')) { b.classList.toggle('on', b.dataset.c === cfg.pace); b.disabled = running; }
   $('bpm').disabled = !!beat;
@@ -109,10 +109,10 @@ function render() {
   $('meter').hidden = !mic;
   $('bpm').value = cfg.bpm; $('bpmOut').textContent = cfg.bpm;
   const slid = $('score').scrollLeft;
-  const shown = inC() ? C_MAJOR : key;
-  drawScore($('score'), { chords: realize(curProg(), shown), key: shown, useSig: cfg.useSig, show: v, current: cur, status, graded, onChord: pickChord, label: `${shown.label} ${curProg().title}` });
+  const shown = inC() ? getKey(0, key.mode) : key, useSig = cfg.useSig && !inC();
+  drawScore($('score'), { chords: realize(curProg(), shown), key: shown, useSig, show: v, current: cur, status, graded, onChord: pickChord, label: `${shown.label} ${curProg().title}` });
   $('score').scrollLeft = slid; followScore();
-  if (cfg.useSig && !shown.vexKey && v.staff && !running && !lastInfo) msg('這個寫法的升降太多，沒有對應的調號，改用臨時記號顯示。', 'warn');
+  if (useSig && !shown.vexKey && v.staff && !running && !lastInfo) msg('這個寫法的升降太多，沒有對應的調號，改用臨時記號顯示。', 'warn');
   paintKeys();
 }
 

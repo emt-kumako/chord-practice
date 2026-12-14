@@ -74,24 +74,30 @@ test('彈錯要重彈到全對才前進，錯音累加；考完才列出錯在�
   assert.doesNotMatch(why, /第 1 個和弦|第 3 個和弦/);
 }));
 
-test('譜固定是 C 大調，只有調名會變', () => withPage(browser, {}, async page => {
+test('譜固定是 C 大調或 c 小調、用臨時記號，只有調名會變', () => withPage(browser, {}, async page => {
   const score = {};
-  for (const [n, group] of ['第一組', '第二組', '第三組'].entries()) {
-    await page.click(`#progs [data-id=g${n + 1}]`);
-    score[group] = [await drawing(page), await romans(page), await degrees(page)];
+  await page.click('#sigs [data-s=""]');
+  for (const key of ['C 大調', 'c 小調']) {
+    await chooseKey(page, key);
+    for (const [n, group] of ['第一組', '第二組', '第三組'].entries()) {
+      await page.click(`#progs [data-id=g${n + 1}]`);
+      score[`${key[0] === 'C' ? '大' : '小'}${group}`] = [await drawing(page), await romans(page), await degrees(page)];
+    }
   }
+  await page.click('#sigs [data-s="1"]');                   // 模擬考不看這個設定
   await chooseKey(page, 'f♯ 小調');
-  assert.notEqual(await drawing(page), score['第三組'][0], '換調後譜本來會變');
+  assert.notEqual(await drawing(page), score['小第三組'][0], '換調後譜本來會變');
   await beginExam(page);
   const keys = [];
   for (let n = 1; n <= 6; n++) {
     const { key, group } = await question(page, n);
     keys.push(key);
     assert.equal(await page.see(() => document.querySelector('#examBar .ask').textContent), `請彈 ${key}`);
-    assert.deepEqual([await drawing(page), await romans(page), await degrees(page)], score[group], `${key} ${group}`);
+    const mode = key.endsWith('大調') ? '大' : '小';
+    assert.deepEqual([await drawing(page), await romans(page), await degrees(page)], score[mode + group], `${key} ${group}`);
     await page.click('#quitQ');
   }
-  assert.ok(keys.some(k => k !== 'C 大調'));
+  assert.ok(keys.some(k => k !== 'C 大調' && k !== 'c 小調'));
 }));
 
 test('整組往另一個方向移八度也算對；中途換方向算錯', () => withPage(browser, {}, async page => {
